@@ -3,6 +3,8 @@
     "rootNamespace": "Game.Character.Tests",
     "references": [
         "Game.Character.Sim",
+        "Game.Character.Data",
+        "Game.Character.Presentation",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

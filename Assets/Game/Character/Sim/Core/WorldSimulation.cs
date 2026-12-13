@@ -140,7 +140,10 @@ namespace Game.Character.Sim
             WorldStateOps.ClearPending(ref world);
         }
 
-        // 14. Events: finalise this tick's SimEvent set (event pipeline task). Snapshot + hash: caller (SimRunner).
+        // 14. Events: this tick's SimEvent set is final - built in deterministic (phase, entity-id) order by
+        // SimEvents.Emit with content-derived ids and dedup; it stays in WorldState.Events so the snapshot of tick+1
+        // carries it to the presenter (SimEventPresenter diffs per-tick sets after replays). Snapshot + hash: caller
+        // (SimRunner), because the rings live outside WorldState. Nothing to do here.
         private static void PhaseEvents(ref WorldState world, in SimContext ctx) { }
     }
 }

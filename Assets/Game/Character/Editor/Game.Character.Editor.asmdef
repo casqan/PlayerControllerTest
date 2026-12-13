@@ -1,7 +1,7 @@
 {
     "name": "Game.Character.Editor",
     "rootNamespace": "Game.Character.Editor",
-    "references": ["Game.Character.Sim"],
+    "references": ["Game.Character.Sim", "Game.Character.Data"],
     "includePlatforms": ["Editor"],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
