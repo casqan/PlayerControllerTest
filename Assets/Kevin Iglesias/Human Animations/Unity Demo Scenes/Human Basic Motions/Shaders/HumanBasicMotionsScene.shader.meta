@@ -1,0 +1,17 @@
+fileFormatVersion: 2
+guid: b2679f870b7bb124dbef598d6947bdea
+ShaderImporter:
+  externalObjects: {}
+  defaultTextures: []
+  nonModifiableTextures: []
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 162341
+  packageName: Human Mega Animations Pack
+  packageVersion: 2.2
+  assetPath: Assets/Kevin Iglesias/Human Animations/Unity Demo Scenes/Human Basic
+    Motions/Shaders/HumanBasicMotionsScene.shader
+  uploadId: 1058342
