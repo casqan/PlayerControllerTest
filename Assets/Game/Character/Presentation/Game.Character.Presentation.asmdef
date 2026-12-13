@@ -1,0 +1,14 @@
+{
+    "name": "Game.Character.Presentation",
+    "rootNamespace": "Game.Character.Presentation",
+    "references": ["Game.Character.Sim", "Unity.Cinemachine"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

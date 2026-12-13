@@ -1,0 +1,14 @@
+{
+    "name": "Game.Character.Input",
+    "rootNamespace": "Game.Character.Input",
+    "references": ["Game.Character.Sim", "Unity.InputSystem"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
