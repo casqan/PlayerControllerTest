@@ -48,14 +48,21 @@ namespace Game.Character.Sim
         internal fixed byte Bytes[Capacity * PendingHit.Size];
     }
 
-    /// <summary>This tick's SimEvent set. Cleared at the start of every SimulateWorld, so the snapshot of tick N holds N's events.</summary>
+    /// <summary>
+    /// This tick's SimEvent set. Cleared at the start of every SimulateWorld, so the snapshot of tick N+1 holds tick N's
+    /// events. Write only through <see cref="SimEvents.Emit(ref SimEventBuffer, in SimEvent)"/> (dedup + overflow).
+    /// </summary>
     [StructLayout(LayoutKind.Sequential)]
     public unsafe struct SimEventBuffer
     {
         public const int Capacity = SimConstants.MaxEventsPerTick;
 
         public int Count;
+        /// <summary>Emits dropped this tick because the buffer was full (should stay 0; surfaced to debug).</summary>
         public int Overflow;
+        /// <summary>Emits dropped this tick because an event with the same EventId was already emitted (a content-key bug).</summary>
+        public int Duplicates;
+        public int Reserved;
         internal fixed byte Bytes[Capacity * SimEvent.Size];
     }
 
@@ -299,32 +306,9 @@ namespace Game.Character.Sim
 
         // ---------------- Events ----------------
 
-        public static ref SimEvent EventAt(this ref WorldState world, int index)
-        {
-            if ((uint)index >= (uint)world.Events.Count) throw new ArgumentOutOfRangeException(nameof(index));
-            return ref UnsafeUtility.As<byte, SimEvent>(ref world.Events.Bytes[index * SimEvent.Size]);
-        }
+        public static ref SimEvent EventAt(this ref WorldState world, int index) => ref world.Events.At(index);
 
-        public static bool PushEvent(ref WorldState world, in SimEvent e)
-        {
-            ref SimEventBuffer b = ref world.Events;
-            if (b.Count >= SimEventBuffer.Capacity)
-            {
-                b.Overflow++;
-                return false;
-            }
-            UnsafeUtility.As<byte, SimEvent>(ref b.Bytes[b.Count * SimEvent.Size]) = e;
-            b.Count++;
-            return true;
-        }
-
-        public static void ClearEvents(ref WorldState world)
-        {
-            ref SimEventBuffer b = ref world.Events;
-            fixed (byte* p = b.Bytes)
-                UnsafeUtility.MemClear(p, b.Count * SimEvent.Size);
-            b.Count = 0;
-            b.Overflow = 0;
-        }
+        /// <summary>Zero the event set (start of every tick).</summary>
+        public static void ClearEvents(ref WorldState world) => SimEvents.Clear(ref world.Events);
     }
 }

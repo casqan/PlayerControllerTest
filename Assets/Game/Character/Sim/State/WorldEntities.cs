@@ -90,14 +90,33 @@ namespace Game.Character.Sim
         public int HitStopTicks;
     }
 
+    /// <summary>
+    /// Side-effect event types (Design/01 event pipeline). Values are hashed into EventId and stored in snapshots:
+    /// append only, never renumber. Each value documents its payload (fields of <see cref="SimEvent"/>).
+    /// </summary>
     public enum SimEventType : ushort
     {
         None = 0,
+
+        // ---- Movement (M1; emitted by the movement task) ----
+
+        /// <summary>
+        /// Character left the ground by jumping. EntityId = jumper, Position = take-off position,
+        /// Param0 = 0 ground jump (reserved: 1+ air jumps), ParamF1 = initial vertical speed (m/s). No source action.
+        /// </summary>
+        Jumped = 1,
+
+        /// <summary>
+        /// Character became grounded after being airborne. EntityId = character, Position = landing position,
+        /// ParamF0 = downward impact speed (m/s, &gt;= 0), Param1 = airborne ticks. No source action.
+        /// </summary>
+        Landed = 2,
     }
 
     /// <summary>
-    /// Rollback-safe side effect (Design/01). EventId is content-derived (hash of entity, tick, type, source action,
-    /// window index), never an ordinal counter. 40 bytes.
+    /// Rollback-safe side effect (Design/01). <see cref="EventId"/> is content-derived (hash of entity, tick, type,
+    /// source action, window index and an optional sub-key; see <see cref="SimEvents"/>), never an ordinal counter.
+    /// Build with <see cref="SimEvents.Create"/>, emit with <c>SimEvents.Emit</c>. 40 bytes.
     /// </summary>
     [StructLayout(LayoutKind.Sequential)]
     public struct SimEvent
@@ -107,11 +126,30 @@ namespace Game.Character.Sim
         public int Tick;
         public uint EventId;
         public SimEventType Type;
-        public ushort Reserved;
+        /// <summary>Index of the action window that produced the event (0 if not window-driven).</summary>
+        public ushort WindowIndex;
         public int EntityId;
+        /// <summary>Stable id of the action that produced the event (0 = none).</summary>
         public int SourceActionId;
         public Vector3 Position;
         public int Param0;
         public int Param1;
+
+        /// <summary><see cref="Param0"/> reinterpreted as float (bit-exact).</summary>
+        public float ParamF0
+        {
+            readonly get => BitConverter.Int32BitsToSingle(Param0);
+            set => Param0 = BitConverter.SingleToInt32Bits(value);
+        }
+
+        /// <summary><see cref="Param1"/> reinterpreted as float (bit-exact).</summary>
+        public float ParamF1
+        {
+            readonly get => BitConverter.Int32BitsToSingle(Param1);
+            set => Param1 = BitConverter.SingleToInt32Bits(value);
+        }
+
+        public override readonly string ToString() =>
+            $"{Type} id={EventId:X8} tick={Tick} entity={EntityId} action={SourceActionId} window={WindowIndex}";
     }
 }

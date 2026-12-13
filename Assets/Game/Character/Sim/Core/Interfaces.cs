@@ -31,20 +31,6 @@ namespace Game.Character.Sim
     }
 
     /// <summary>
-    /// Immutable baked runtime data tables (Design/01). Placeholder until the ID registry / baking task fills it.
-    /// Never snapshotted; never mutated after load.
-    /// </summary>
-    public sealed class SimTables
-    {
-        public static readonly SimTables Empty = new SimTables(0);
-
-        public SimTables(ulong contentHash) { ContentHash = contentHash; }
-
-        /// <summary>Hash of registry + baked tables; compared by client and server on connect.</summary>
-        public ulong ContentHash { get; }
-    }
-
-    /// <summary>
     /// Read-only per-tick context: tick, dt, motor, baked tables (later: static-world queries, PvPRules).
     /// Not state — holds references to immutable / external services only.
     /// </summary>
