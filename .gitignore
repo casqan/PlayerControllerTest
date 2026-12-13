@@ -136,3 +136,6 @@ crashlytics-build.properties
 
 # Auto-generated cache in Assets folder
 /[Aa]ssets/[Ss]ceneDependencyCache*
+# Kinematic Character Controller (Asset Store EULA) - never commit (AGENTS.md / Design/15)
+/[Aa]ssets/[Tt]hird[Pp]arty/[Kk]inematic[Cc]haracter[Cc]ontroller/
+/[Aa]ssets/[Tt]hird[Pp]arty/[Kk]inematic[Cc]haracter[Cc]ontroller.meta
