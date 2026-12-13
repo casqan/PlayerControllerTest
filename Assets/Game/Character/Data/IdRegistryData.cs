@@ -38,22 +38,31 @@ namespace Game.Character.Data
     {
         /// <summary>A live asset has no stable id (0).</summary>
         MissingId,
+
         /// <summary>Two live assets carry the same stable id (typically a duplicated asset).</summary>
         DuplicateId,
+
         /// <summary>A live asset carries an id that was retired (ids are never reused).</summary>
         RetiredIdInUse,
+
         /// <summary>A live asset with an id is not in the registry.</summary>
         Unregistered,
+
         /// <summary>The asset's authored id differs from the registry's id for its GUID.</summary>
         IdMismatch,
+
         /// <summary>The asset's kind differs from the registry's kind for its GUID.</summary>
         KindMismatch,
+
         /// <summary>A registry entry whose asset no longer exists (deleted while registered): retire it.</summary>
         OrphanEntry,
+
         /// <summary>Two registry entries share an id, or an entry's id is also in the retired list.</summary>
         CorruptRegistry,
+
         /// <summary>The allocation counter is not ahead of every used / retired id.</summary>
         NextIdNotAhead,
+
         /// <summary>A registry entry has no asset reference (runtime bake would skip it).</summary>
         MissingAssetReference,
     }
@@ -171,17 +180,25 @@ namespace Game.Character.Data
             // Registry self-consistency.
             int maxId = 0;
             var seen = new HashSet<int>();
+            var seenGuids = new HashSet<string>();
             foreach (RegistryEntry e in _entries)
             {
                 maxId = Math.Max(maxId, e.Id);
+                if (!seenGuids.Add(e.Guid ?? string.Empty))
+                    issues.Add(new RegistryIssue(RegistryIssueType.CorruptRegistry, e.Id, e.Guid,
+                        $"GUID {e.Guid} is registered twice."));
                 if (e.Id <= 0)
-                    issues.Add(new RegistryIssue(RegistryIssueType.CorruptRegistry, e.Id, e.Guid, $"Entry {e.Guid} has invalid id {e.Id}."));
+                    issues.Add(new RegistryIssue(RegistryIssueType.CorruptRegistry, e.Id, e.Guid,
+                        $"Entry {e.Guid} has invalid id {e.Id}."));
                 if (!seen.Add(e.Id))
-                    issues.Add(new RegistryIssue(RegistryIssueType.CorruptRegistry, e.Id, e.Guid, $"Id {e.Id} is registered twice."));
+                    issues.Add(new RegistryIssue(RegistryIssueType.CorruptRegistry, e.Id, e.Guid,
+                        $"Id {e.Id} is registered twice."));
                 if (IsRetired(e.Id))
-                    issues.Add(new RegistryIssue(RegistryIssueType.CorruptRegistry, e.Id, e.Guid, $"Id {e.Id} is registered but also retired."));
+                    issues.Add(new RegistryIssue(RegistryIssueType.CorruptRegistry, e.Id, e.Guid,
+                        $"Id {e.Id} is registered but also retired."));
                 if (e.Asset == null)
-                    issues.Add(new RegistryIssue(RegistryIssueType.MissingAssetReference, e.Id, e.Guid, $"Entry {e.Id} ({e.Guid}) has no asset reference."));
+                    issues.Add(new RegistryIssue(RegistryIssueType.MissingAssetReference, e.Id, e.Guid,
+                        $"Entry {e.Id} ({e.Guid}) has no asset reference."));
             }
 
             foreach (int r in _retiredIds) maxId = Math.Max(maxId, r);
@@ -199,7 +216,8 @@ namespace Game.Character.Data
 
                 if (d.AuthoredId <= 0)
                 {
-                    issues.Add(new RegistryIssue(RegistryIssueType.MissingId, 0, d.Guid, $"'{d.Name}' has no stable id."));
+                    issues.Add(new RegistryIssue(RegistryIssueType.MissingId, 0, d.Guid,
+                        $"'{d.Name}' has no stable id."));
                     continue;
                 }
 
