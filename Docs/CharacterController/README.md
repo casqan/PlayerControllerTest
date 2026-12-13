@@ -2,7 +2,7 @@
 
 Action-combat character controller for a multiplayer (ultimately MMO) game, inspired by the combat feel of NieR:Automata and Wuthering Waves, built in **Unity 6 (6000.0.x, URP)**.
 
-> Status: **Design approved, implementation not started.**
+> Status: **Design approved and revised after the 2026-12-13 design review (Decision Log #34–63), implementation not started.**
 > Docs live outside `Assets/` on purpose so Unity does not import them.
 
 ## Pillars
@@ -49,12 +49,23 @@ New to the project: `00-Architecture-Overview` → `01-Simulation-and-Networking
 | Term | Meaning |
 |---|---|
 | **Tick** | One fixed simulation step, 1/60 s. All gameplay timing is expressed in ticks. |
+| **World tick / scaled action tick** | World ticks count the global sim; scaled action ticks count an entity's own action time under its time scale (hit-stop freezes them). See 08. |
 | **Sim / Simulation core** | Pure C#, netcode-agnostic gameplay logic operating on struct state. |
+| **WorldState** | The single blittable block holding all sim state (characters, projectiles, sim props, pending hits). Snapshotted, hashed and rolled back as one. |
+| **Phase** | One step of the per-tick order, run for every entity in entity-id order before the next step starts. |
+| **World queue** | Where cross-entity effects (hits, HitSources, debuffs) are pushed; applied by the Reactions phase in deterministic order. |
+| **Sim prop / cosmetic prop** | A prop in `WorldState` that can affect gameplay via HitSource (barrel, mover) vs. a Unity rigidbody that is presentation only. |
+| **Soft separation** | The phase that pushes overlapping characters apart; characters don't block each other in KCC. |
+| **Stable ID** | Authored, never-reused integer ID for a data asset, from the ID registry. |
+| **SimCommand** | A tick-stamped, recorded discrete request (e.g. equip change) sent next to `TickInput`. |
+| **Presentation subset** | The small per-entity state sent for remote characters (position, yaw, action, tick, reaction, HP fraction, time scale). |
 | **Presenter** | The view side (Animator/Playables, VFX, SFX, camera). Reads sim state, never writes it. |
 | **Action** | A single executable move (attack, dodge, skill, hit reaction) defined as a tick timeline. |
 | **Window** | A tagged tick range on an action timeline (Hitbox, Cancel, Invulnerable, …). |
 | **Tier** | The hierarchy level of an action, deciding what may interrupt what. |
-| **Intent** | A buffered player request (e.g. "Light attack, stick forward") not yet resolved to an action. |
+| **Intent** | A buffered player request (e.g. "Light attack, stick forward") not yet resolved to an action. Types: Press, Tap, Hold, Release. |
+| **Allow-list** | The tiers/categories a `Cancel` window lets interrupt the action; the only authority on cancelling. |
+| **Perfect defense** | Perfect dodge or parry, detected through a `PerfectDefense` window. |
 | **Moveset** | The composed set of actions + combo graph available to a character, built from gear. |
 | **Rollback** | Restoring an earlier state snapshot and replaying inputs to the present. |
 | **HitSource** | The only path through which the world applies impulses/damage to a character. |
