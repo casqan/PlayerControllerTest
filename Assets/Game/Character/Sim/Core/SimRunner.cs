@@ -13,7 +13,8 @@ namespace Game.Character.Sim
         private WorldState _world;
         private TickInputs _scratchInputs;
 
-        public SimRunner(ICharacterMotor motor, SimTables tables = null, int historyTicks = SimConstants.DefaultHistoryTicks, ulong seed = 0)
+        public SimRunner(ICharacterMotor motor, SimTables tables = null,
+            int historyTicks = SimConstants.DefaultHistoryTicks, ulong seed = 0)
         {
             Motor = motor ?? throw new ArgumentNullException(nameof(motor));
             Tables = tables ?? SimTables.Empty;
@@ -36,8 +37,41 @@ namespace Game.Character.Sim
 
         public int Tick => _world.Tick;
 
-        /// <summary>Store the current world as the snapshot for its tick (call after out-of-tick setup such as spawning).</summary>
-        public void SaveSnapshot() => Snapshots.Store(_world.Tick, in _world);
+        /// <summary>
+        /// Optional write-only diagnostics sink (debug overlay transition log). Passed to the sim for live
+        /// <see cref="Step"/>s only, never for <see cref="RollbackAndReplay"/>, so replayed ticks are not logged twice.
+        /// Has no effect on simulation results.
+        /// </summary>
+        public ISimDiagnosticsSink Diagnostics { get; set; }
+
+        /// <summary>
+        /// Oldest tick <see cref="RollbackAndReplay"/> may restore. Raised by <see cref="SaveSnapshot"/>: an out-of-tick
+        /// mutation (spawn, teleport) is not part of any recorded input, so snapshots older than it would silently
+        /// drop the mutation on replay (e.g. a character spawned at tick 100 vanishing after a rollback to tick 95).
+        /// </summary>
+        public int HistoryFloor { get; private set; }
+
+        /// <summary>
+        /// Store the current world as the snapshot for its tick (call after out-of-tick setup such as spawning). Also
+        /// raises <see cref="HistoryFloor"/> to the current tick: earlier snapshots no longer describe this world.
+        /// </summary>
+        public void SaveSnapshot()
+        {
+            Snapshots.Store(_world.Tick, in _world);
+            HistoryFloor = _world.Tick;
+        }
+
+        /// <summary>
+        /// Replace the live world with <paramref name="state"/> (replay tools: start from a recorded initial state) and
+        /// <see cref="SaveSnapshot"/> it. The rings are cleared first, since their contents belong to another timeline.
+        /// </summary>
+        public void LoadWorld(in WorldState state)
+        {
+            Snapshots.Clear();
+            Inputs.Clear();
+            _world = state;
+            SaveSnapshot();
+        }
 
         /// <summary>Record inputs, simulate one tick, snapshot the result. Returns the new tick.</summary>
         public int Step(in TickInputs inputs)
@@ -45,21 +79,23 @@ namespace Game.Character.Sim
             int tick = _world.Tick;
             if (!Snapshots.Contains(tick)) Snapshots.Store(tick, in _world);
             Inputs.Store(tick, in inputs);
-            WorldSimulation.SimulateWorld(ref _world, in inputs, new SimContext(tick, Motor, Tables));
+            WorldSimulation.SimulateWorld(ref _world, in inputs, new SimContext(tick, Motor, Tables, Diagnostics));
             Snapshots.Store(_world.Tick, in _world);
             return _world.Tick;
         }
 
         /// <summary>
         /// Restore the snapshot at <paramref name="tick"/> and re-simulate every recorded tick up to the present
-        /// (re-storing snapshots). Returns false if the snapshot or any input is no longer in the rings.
+        /// (re-storing snapshots). Returns false if the snapshot or any input is no longer in the rings, or if
+        /// <paramref name="tick"/> is older than <see cref="HistoryFloor"/> (an out-of-tick mutation happened since).
         /// </summary>
         public bool RollbackAndReplay(int tick)
         {
             int present = _world.Tick;
-            if (tick > present || !Snapshots.Contains(tick)) return false;
+            if (tick > present || tick < HistoryFloor || !Snapshots.Contains(tick)) return false;
             for (int t = tick; t < present; t++)
-                if (!Inputs.Contains(t)) return false;
+                if (!Inputs.Contains(t))
+                    return false;
 
             Snapshots.TryCopyTo(tick, ref _world);
             for (int t = tick; t < present; t++)
@@ -68,6 +104,7 @@ namespace Game.Character.Sim
                 WorldSimulation.SimulateWorld(ref _world, in _scratchInputs, new SimContext(t, Motor, Tables));
                 Snapshots.Store(_world.Tick, in _world);
             }
+
             return true;
         }
 

@@ -26,6 +26,8 @@ namespace Game.Character.Sim
             }
             else if (!motorGrounded)
             {
+                Report(in ctx, in c, SimTransitionSubject.MovementMode, SimTransitionOutcome.Accepted,
+                    SimTransitionReason.LostGround, to: MovementModeId.Airborne);
                 EnterMode(ref mv, MovementModeId.Airborne, ctx.Tick); // walked off a ledge / lost ground
             }
 
@@ -34,14 +36,30 @@ namespace Game.Character.Sim
             {
                 m.VerticalVelocity = 0f;
                 mv.JumpFlags = (byte)(mv.JumpFlags & ~(byte)MovementJumpFlags.JumpCutAvailable);
+                Report(in ctx, in c, SimTransitionSubject.JumpCut, SimTransitionOutcome.Accepted,
+                    SimTransitionReason.CeilingHit);
             }
 
             // 3. Jump on a Jump press intent (M2: the jump becomes an entry-table action through the buffer), else the
             //    variable-jump cut: releasing Jump while rising cuts the upward velocity once.
-            if (!frozen && c.InputEdges.HasIntent(IntentType.Press, InputButton.Jump) && CanGroundJump(in c, in t, ctx.Tick))
+            bool jumpIntent = c.InputEdges.HasIntent(IntentType.Press, InputButton.Jump);
+            if (!frozen && jumpIntent && CanGroundJump(in c, in t, ctx.Tick))
+            {
+                if (ctx.Diagnostics != null) ReportJump(in ctx, in c, in t, accepted: true);
                 Jump(ref c, in t, in ctx, ref events);
-            else if (!frozen)
-                ApplyJumpCut(ref c, in t);
+            }
+            else
+            {
+                if (jumpIntent && ctx.Diagnostics != null)
+                {
+                    if (frozen)
+                        Report(in ctx, in c, SimTransitionSubject.Jump, SimTransitionOutcome.Rejected,
+                            SimTransitionReason.HitStop);
+                    else ReportJump(in ctx, in c, in t, accepted: false);
+                }
+
+                if (!frozen) ApplyJumpCut(ref c, in t, in ctx);
+            }
 
             // 4. Ground modes: Grounded ↔ Sprint.
             if (MovementModes.IsGroundMode(mv.ModeId))
@@ -49,6 +67,7 @@ namespace Game.Character.Sim
                 MovementModeId wanted = MovementModes.Sprint.CanEnter(in c, in input, in ctx)
                     ? MovementModeId.Sprint
                     : MovementModeId.Grounded;
+                if (ctx.Diagnostics != null) ReportSprint(in ctx, in c, in input, in t, wanted);
                 if (wanted != mv.ModeId) EnterMode(ref mv, wanted, ctx.Tick);
                 SetFlag(ref c, CharacterFlags.Sprinting, wanted == MovementModeId.Sprint);
             }
@@ -84,7 +103,8 @@ namespace Game.Character.Sim
                    && tick - c.Movement.ModeEnteredTick < t.CoyoteTicks;
         }
 
-        private static void Jump(ref CharacterState c, in MovementTuning t, in SimContext ctx, ref SimEventBuffer events)
+        private static void Jump(ref CharacterState c, in MovementTuning t, in SimContext ctx,
+            ref SimEventBuffer events)
         {
             ref MovementState mv = ref c.Movement;
             ref MotorState m = ref c.Motor;
@@ -100,7 +120,7 @@ namespace Game.Character.Sim
             SimEvents.Emit(ref events, in e);
         }
 
-        private static void ApplyJumpCut(ref CharacterState c, in MovementTuning t)
+        private static void ApplyJumpCut(ref CharacterState c, in MovementTuning t, in SimContext ctx)
         {
             ref MovementState mv = ref c.Movement;
             if ((mv.JumpFlags & (byte)MovementJumpFlags.JumpCutAvailable) == 0) return;
@@ -113,6 +133,8 @@ namespace Game.Character.Sim
             if (c.InputEdges.IsHeld(InputButton.Jump)) return;
             c.Motor.VerticalVelocity *= t.JumpReleaseVelocityFactor;
             mv.JumpFlags = (byte)(mv.JumpFlags & ~(byte)MovementJumpFlags.JumpCutAvailable);
+            Report(in ctx, in c, SimTransitionSubject.JumpCut, SimTransitionOutcome.Accepted,
+                SimTransitionReason.JumpReleased);
         }
 
         private static void Land(ref CharacterState c, in SimContext ctx, ref SimEventBuffer events)
@@ -122,6 +144,8 @@ namespace Game.Character.Sim
             float impactSpeed = m.VerticalVelocity < 0f ? -m.VerticalVelocity : 0f;
             int airborneTicks = ctx.Tick - mv.ModeEnteredTick;
 
+            Report(in ctx, in c, SimTransitionSubject.MovementMode, SimTransitionOutcome.Accepted,
+                SimTransitionReason.Landed, airborneTicks, to: MovementModeId.Grounded);
             m.VerticalVelocity = 0f;
             mv.JumpCount = 0;
             mv.AirDodgeCount = 0;
@@ -132,6 +156,73 @@ namespace Game.Character.Sim
                 param1: airborneTicks);
             e.ParamF0 = impactSpeed;
             SimEvents.Emit(ref events, in e);
+        }
+
+        // ---------------- Diagnostics (write-only, never affects results; see ISimDiagnosticsSink) ----------------
+
+        private static void Report(in SimContext ctx, in CharacterState c, SimTransitionSubject subject,
+            SimTransitionOutcome outcome, SimTransitionReason reason, int a = 0, int b = 0,
+            MovementModeId to = MovementModeId.None)
+        {
+            ISimDiagnosticsSink sink = ctx.Diagnostics;
+            if (sink == null) return;
+            SimTransitionRecord r = SimTransitionRecord.Make(ctx.Tick, c.EntityId, subject, outcome, reason, a, b,
+                c.Movement.ModeId, to);
+            sink.Transition(in r);
+        }
+
+        private static void ReportJump(in SimContext ctx, in CharacterState c, in MovementTuning t, bool accepted)
+        {
+            int sinceLeft = ctx.Tick - c.Movement.ModeEnteredTick;
+            if (accepted)
+            {
+                bool coyote = !MovementModes.IsGroundMode(c.Movement.ModeId);
+                Report(in ctx, in c, SimTransitionSubject.Jump, SimTransitionOutcome.Accepted,
+                    coyote ? SimTransitionReason.CoyoteJump : SimTransitionReason.GroundJump,
+                    coyote ? sinceLeft : 0, coyote ? t.CoyoteTicks : 0, MovementModeId.Airborne);
+                return;
+            }
+
+            if (c.Movement.JumpCount > 0)
+                Report(in ctx, in c, SimTransitionSubject.Jump, SimTransitionOutcome.Rejected,
+                    SimTransitionReason.AlreadyJumped, c.Movement.JumpCount);
+            else
+                Report(in ctx, in c, SimTransitionSubject.Jump, SimTransitionOutcome.Rejected,
+                    SimTransitionReason.NotGrounded, sinceLeft, t.CoyoteTicks);
+        }
+
+        private static void ReportSprint(in SimContext ctx, in CharacterState c, in TickInput input,
+            in MovementTuning t, MovementModeId wanted)
+        {
+            MovementModeId current = c.Movement.ModeId;
+            bool held = c.InputEdges.IsHeld(InputButton.Dodge);
+            int hold = c.InputEdges.GetHoldTicks(InputButton.Dodge);
+            bool stick = Locomotion.ReadStick(in input, in t, out _, out _);
+
+            if (wanted == MovementModeId.Sprint)
+            {
+                if (current != MovementModeId.Sprint)
+                    Report(in ctx, in c, SimTransitionSubject.MovementMode, SimTransitionOutcome.Accepted,
+                        SimTransitionReason.DodgeHeld, hold, t.SprintHoldTicks, MovementModeId.Sprint);
+                return;
+            }
+
+            if (current == MovementModeId.Sprint)
+            {
+                Report(in ctx, in c, SimTransitionSubject.MovementMode, SimTransitionOutcome.Accepted,
+                    held ? SimTransitionReason.NoMoveInput : SimTransitionReason.DodgeReleased, 0, 0,
+                    MovementModeId.Grounded);
+                return;
+            }
+
+            // Grounded and staying Grounded: only report while the player is actually trying to sprint.
+            if (!held) return;
+            if (hold < t.SprintHoldTicks)
+                Report(in ctx, in c, SimTransitionSubject.Sprint, SimTransitionOutcome.Rejected,
+                    SimTransitionReason.HoldTooShort, hold, t.SprintHoldTicks, MovementModeId.Sprint);
+            else if (!stick)
+                Report(in ctx, in c, SimTransitionSubject.Sprint, SimTransitionOutcome.Rejected,
+                    SimTransitionReason.NoMoveInput, hold, t.SprintHoldTicks, MovementModeId.Sprint);
         }
 
         private static void EnterMode(ref MovementState mv, MovementModeId id, int tick)

@@ -1,10 +1,10 @@
 {
     "name": "Game.Character.Debug",
-    "rootNamespace": "Game.Character.Debug",
+    "rootNamespace": "Game.Character.DebugTools",
     "references": ["Game.Character.Sim"],
     "includePlatforms": [],
     "excludePlatforms": [],
-    "allowUnsafeCode": false,
+    "allowUnsafeCode": true,
     "overrideReferences": false,
     "precompiledReferences": [],
     "autoReferenced": true,

@@ -7,8 +7,10 @@ namespace Game.Character.Runtime
     /// <summary>
     /// Composition wiring: feeds <see cref="CameraLookInput"/> (Input layer) into the <see cref="FreeLookCameraRig"/>
     /// (Presentation) every frame. Lives here because Input and Presentation must not reference each other.
-    /// Runs before the CinemachineBrain (LateUpdate), so the camera reflects this frame's look input.
+    /// Runs before the tick runner, so the camera yaw sampled into this frame's ticks already includes this frame's look
+    /// input, and before the CinemachineBrain (LateUpdate), so the camera reflects it too.
     /// </summary>
+    [DefaultExecutionOrder(-75)] // after PlayerInputSource (-100), before LocalTickRunner (-50): ticks use this frame's yaw
     public sealed class CameraInputBridge : MonoBehaviour
     {
         [SerializeField] private CameraLookInput lookInput;

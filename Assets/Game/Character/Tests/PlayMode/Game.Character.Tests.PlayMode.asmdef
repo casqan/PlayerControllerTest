@@ -6,6 +6,8 @@
         "Game.Character.Motor.KCC",
         "Game.Character.Presentation",
         "Game.Character.Runtime",
+        "Game.Character.Debug",
+        "Game.Character.Data",
         "KinematicCharacterController",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

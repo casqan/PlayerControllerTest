@@ -1483,6 +1483,72 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &459773894
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 459773897}
+  - component: {fileID: 459773896}
+  - component: {fileID: 459773895}
+  m_Layer: 0
+  m_Name: Debug Overlay
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &459773895
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 459773894}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d218b5d54438c244befc95fdbfea1aa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  overlay: {fileID: 459773896}
+  toggleOverlayKey: 94
+  toggleTortureKey: 95
+  toggleRecordKey: 96
+  replayKey: 97
+--- !u!114 &459773896
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 459773894}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5fe7ac2c03c4aed48b0e06220a07ac18, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  source: {fileID: 469743414}
+  visible: 1
+  logLines: 14
+  maxCharacters: 4
+--- !u!4 &459773897
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 459773894}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &469743412
 GameObject:
   m_ObjectHideFlags: 0
@@ -1537,7 +1603,12 @@ MonoBehaviour:
   historyTicks: 64
   seed: 1
   paused: 0
-  showStats: 1
+  tortureMode: 0
+  tortureSeed: 12648430
+  tortureMinDepth: 1
+  tortureMaxDepth: 8
+  maxLoggedDivergences: 5
+  checkpointInterval: 60
 --- !u!4 &469743415
 Transform:
   m_ObjectHideFlags: 0
@@ -5100,3 +5171,4 @@ SceneRoots:
   - {fileID: 365186163}
   - {fileID: 454814595}
   - {fileID: 469743415}
+  - {fileID: 459773897}

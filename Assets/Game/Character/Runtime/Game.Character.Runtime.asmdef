@@ -7,6 +7,8 @@
         "Game.Character.Motor.KCC",
         "Game.Character.Presentation",
         "Game.Character.Input",
+        "Game.Character.Debug",
+        "Unity.InputSystem",
         "KinematicCharacterController"
     ],
     "includePlatforms": [],
