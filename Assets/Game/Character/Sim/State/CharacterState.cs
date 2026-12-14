@@ -54,6 +54,15 @@ namespace Game.Character.Sim
         ScaledActionTicks = 1,
     }
 
+    /// <summary>Bits of <see cref="MovementState.JumpFlags"/>.</summary>
+    [Flags]
+    public enum MovementJumpFlags : byte
+    {
+        None = 0,
+        /// <summary>A ground jump is rising and releasing Jump may still cut its upward velocity (once).</summary>
+        JumpCutAvailable = 1 << 0,
+    }
+
     [StructLayout(LayoutKind.Sequential)]
     public struct MovementState
     {
@@ -68,7 +77,8 @@ namespace Game.Character.Sim
         public MovementModeId ModeId;
         public byte JumpCount;
         public byte AirDodgeCount;
-        public byte Reserved;
+        /// <summary><see cref="MovementJumpFlags"/> (variable-jump bookkeeping).</summary>
+        public byte JumpFlags;
         /// <summary>World tick the current mode was entered.</summary>
         public int ModeEnteredTick;
     }

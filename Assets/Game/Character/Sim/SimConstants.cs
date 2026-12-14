@@ -28,7 +28,6 @@ namespace Game.Character.Sim
         /// <summary>Default snapshot / input-history ring depth: ~1 s, covers RTT + interpolation + rewind cap (Design/01).</summary>
         public const int DefaultHistoryTicks = 64;
 
-        /// <summary>Gravity in m/s^2 (negative = down). Tunable later via data; used once by velocity composition (Design/03).</summary>
-        public const float Gravity = -9.81f * 2f;
+        // Gravity is data: MovementTuning.Gravity (SimTables.Tuning.Movement), applied once by velocity composition.
     }
 }

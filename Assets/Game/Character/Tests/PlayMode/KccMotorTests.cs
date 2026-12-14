@@ -242,18 +242,24 @@ namespace Game.Character.Tests.PlayMode
                 new CharacterSpawn { Position = new Vector3(0f, 0f, 0f), Rotation = Quaternion.identity });
             int e2 = WorldStateOps.AddCharacter(ref w,
                 new CharacterSpawn { Position = new Vector3(0.3f, 1f, 0f), Rotation = Quaternion.identity });
-            // The M1 velocity phase never resets VerticalVelocity while grounded (movement task 05), and KCC re-projects
-            // that growing downward speed along the ground. e1 therefore runs without gravity; e2 falls, lands and keeps
-            // the (deterministic) artefact.
-            w.Character(e1).Movement.GravityScale = 0f;
-            w.Character(e1).Movement.LocomotionVelocity = new Vector3(0.5f, 0f, 4f); // walks into the wall
-            w.Character(e2).Movement.LocomotionVelocity = new Vector3(-2f, 0f, 1f); // crosses e1
+            // Both characters run under gravity with the real movement modes (task 05 fixed the grounded
+            // VerticalVelocity accumulation that used to need gravity disabled on e1).
             runner.SaveSnapshot();
 
             var rng = new System.Random(42);
             var inputs = new TickInputs();
             for (int i = 0; i < 200; i++)
             {
+                ref TickInput i1 = ref inputs.ForEntity(e1);
+                i1.Move = new Vector2(0.12f, 1f); // walks into the wall (yaw 0 = +Z)
+                i1.ButtonsHeld = 0;
+                i1.SetHeld(InputButton.Jump, i % 45 >= 20 && i % 45 < 30);
+                i1.SetHeld(InputButton.Dodge, i >= 100);
+                ref TickInput i2 = ref inputs.ForEntity(e2);
+                i2.Move = new Vector2(-0.9f, 0.45f); // crosses e1
+                i2.CameraYawDegrees = i * 1.5f;
+                i2.ButtonsHeld = 0;
+                i2.SetHeld(InputButton.Jump, i % 37 >= 5 && i % 37 < 9);
                 runner.Step(in inputs);
                 ulong before = runner.Hash();
                 int depth = rng.Next(1, 9);
@@ -295,7 +301,7 @@ namespace Game.Character.Tests.PlayMode
         private MotorHits Step(int entityId, ref MotorState s, Vector3 planar, out MotorHits hits)
         {
             if (s.IsGrounded && s.UngroundTicks == 0 && s.VerticalVelocity < 0f) s.VerticalVelocity = 0f;
-            s.VerticalVelocity += SimConstants.Gravity * Dt;
+            s.VerticalVelocity += MovementTuning.Default.Gravity * Dt;
             s.PlanarVelocity = planar;
             s.PreviousPosition = s.Position;
             s.PreviousRotation = s.Rotation;

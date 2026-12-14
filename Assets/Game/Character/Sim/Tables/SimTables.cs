@@ -51,6 +51,8 @@ namespace Game.Character.Sim
         {
             if (tuning.Input.DefaultHoldThresholdTicks == 0)
                 throw new ArgumentException("InputTuning.DefaultHoldThresholdTicks must be >= 1.");
+            string movementError = tuning.Movement.Validate();
+            if (movementError != null) throw new ArgumentException(movementError);
             _tuning = tuning;
             if (definitions == null) throw new ArgumentNullException(nameof(definitions));
             if (tables == null) throw new ArgumentNullException(nameof(tables));

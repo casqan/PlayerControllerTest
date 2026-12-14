@@ -1,0 +1,32 @@
+using UnityEngine;
+
+namespace Game.Character.Sim
+{
+    /// <summary>
+    /// Velocity composition (phase 8, Design/03):
+    /// planar = locomotion × LocomotionWeight + action motion + planar external velocity;
+    /// VerticalVelocity += gravity × GravityScale × dt, applied exactly once, here (clamped to terminal fall speed).
+    /// The external channel then decays by ground friction / air drag (Design/06). Gravity, decay and (in the motor
+    /// phase) the resulting motion are scaled by the entity's time scale, so hit-stop freezes them (Design/08).
+    /// </summary>
+    public static class VelocityComposer
+    {
+        public static void Tick(ref CharacterState c, in MovementTuning t, float dt)
+        {
+            float scale = Fixed16.ToFloat(c.TimeScale.DeltaFx);
+            ref MotorState m = ref c.Motor;
+
+            Vector3 actionMotion = Vector3.zero; // M2: action code curves / baked root motion
+            Vector3 planar = c.Movement.LocomotionVelocity * c.Movement.LocomotionWeight + actionMotion + c.External.Planar;
+            planar.y = 0f;
+            m.PlanarVelocity = planar;
+
+            m.VerticalVelocity += t.Gravity * c.Movement.GravityScale * dt * scale;
+            if (m.VerticalVelocity < -t.TerminalFallSpeed) m.VerticalVelocity = -t.TerminalFallSpeed;
+
+            bool grounded = MovementModes.IsGroundMode(c.Movement.ModeId);
+            float decay = (grounded ? t.ExternalGroundFriction : t.ExternalAirDrag) * dt * scale;
+            c.External.Planar = Vector3.MoveTowards(c.External.Planar, Vector3.zero, decay);
+        }
+    }
+}
