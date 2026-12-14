@@ -1,0 +1,23 @@
+{
+    "name": "Game.Character.Runtime",
+    "rootNamespace": "Game.Character.Runtime",
+    "references": [
+        "Game.Character.Sim",
+        "Game.Character.Data",
+        "Game.Character.Motor.KCC",
+        "Game.Character.Presentation",
+        "Game.Character.Input",
+        "Game.Character.Debug",
+        "Unity.InputSystem",
+        "KinematicCharacterController"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

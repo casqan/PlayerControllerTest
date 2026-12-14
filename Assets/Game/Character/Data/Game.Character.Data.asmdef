@@ -1,0 +1,14 @@
+{
+    "name": "Game.Character.Data",
+    "rootNamespace": "Game.Character.Data",
+    "references": ["Game.Character.Sim"],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
