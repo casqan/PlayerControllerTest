@@ -34,13 +34,24 @@ namespace Game.Character.Sim
         private readonly int[] _ids;
         private readonly DefinitionKind[] _kinds;
         private readonly IBakedTable[] _tablesByKind = new IBakedTable[DefinitionKinds.Count];
+        private readonly SimTuning _tuning;
 
         /// <summary>
         /// Throws if a definition id is non-positive or duplicated, two tables share a kind, or a table row id is not a
         /// registered definition of the table's kind.
         /// </summary>
         public SimTables(IReadOnlyList<DefinitionEntry> definitions, IReadOnlyList<IBakedTable> tables)
+            : this(definitions, tables, SimTuning.Default)
         {
+        }
+
+        /// <inheritdoc cref="SimTables(IReadOnlyList{DefinitionEntry}, IReadOnlyList{IBakedTable})"/>
+        /// <param name="tuning">Global tuning (hashed into <see cref="ContentHash"/>). Also throws if it is invalid.</param>
+        public SimTables(IReadOnlyList<DefinitionEntry> definitions, IReadOnlyList<IBakedTable> tables, SimTuning tuning)
+        {
+            if (tuning.Input.DefaultHoldThresholdTicks == 0)
+                throw new ArgumentException("InputTuning.DefaultHoldThresholdTicks must be >= 1.");
+            _tuning = tuning;
             if (definitions == null) throw new ArgumentNullException(nameof(definitions));
             if (tables == null) throw new ArgumentNullException(nameof(tables));
 
@@ -81,6 +92,9 @@ namespace Game.Character.Sim
         /// <summary>Hash of registry + baked tables; compared by client and server on connect.</summary>
         public ulong ContentHash { get; }
 
+        /// <summary>Global tuning values (Design: tuning is data). Immutable; read by sim systems.</summary>
+        public ref readonly SimTuning Tuning => ref _tuning;
+
         public int DefinitionCount => _ids.Length;
         public DefinitionEntry DefinitionAt(int index) => new DefinitionEntry(_ids[index], _kinds[index]);
 
@@ -108,6 +122,7 @@ namespace Game.Character.Sim
         private ulong ComputeContentHash()
         {
             ulong h = StateHash.Of(FormatVersion);
+            h = StateHash.Of(_tuning, h);
             int n = _ids.Length;
             h = StateHash.Of(n, h);
             for (int i = 0; i < n; i++)

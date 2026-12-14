@@ -5,6 +5,7 @@
         "Game.Character.Sim",
         "Game.Character.Data",
         "Game.Character.Presentation",
+        "Game.Character.Input",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],
