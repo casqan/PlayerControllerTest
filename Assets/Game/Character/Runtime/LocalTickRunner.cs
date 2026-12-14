@@ -240,6 +240,8 @@ namespace Game.Character.Runtime
         private void Update()
         {
             if (_runner == null) return;
+            // Inspector toggle during play (the property also writes the field back, so this is a no-op otherwise).
+            if (tortureMode != TortureMode) TortureMode = tortureMode;
             float frameDt = Time.deltaTime;
             if (frameDt > 0f)
                 _fpsSmoothed = _fpsSmoothed <= 0f ? 1f / frameDt : Mathf.Lerp(_fpsSmoothed, 1f / frameDt, 0.05f);
@@ -465,7 +467,20 @@ namespace Game.Character.Runtime
                 return;
             }
 
-            ReplayLog(InputLog.Load(LastLogPath));
+            InputLog log;
+            try
+            {
+                log = InputLog.Load(LastLogPath);
+            }
+            catch (Exception ex) when (ex is IOException || ex is InvalidDataException ||
+                                       ex is UnauthorizedAccessException)
+            {
+                RecorderStatus = $"cannot load {LastLogPath}: {ex.Message}";
+                Debug.LogWarning($"{nameof(LocalTickRunner)}: {RecorderStatus}", this);
+                return;
+            }
+
+            ReplayLog(log);
         }
     }
 }

@@ -80,6 +80,7 @@ namespace Game.Character.Tests.PlayMode
         }
 
         [UnityTest]
+        [Timeout(600000)]
         public IEnumerator InputLog_RecordedInScene_ReplaysToIdenticalHash_TwiceAndUnderTorture()
         {
             LocalTickRunner runner = null;

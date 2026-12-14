@@ -9,8 +9,9 @@ namespace Game.Character.DebugTools
     /// recorder, per-character movement state and the transition log (accepted / rejected transitions with reasons).
     /// <para>Read-only view of sim state. It installs a <see cref="TransitionLog"/> as the runner's write-only
     /// <see cref="SimRunner.Diagnostics"/> sink while enabled.</para>
-    /// <para>Keys (IMGUI events, independent of the gameplay Input System bindings, none of which use F-keys):
-    /// F1 overlay on/off, F2 torture mode on/off, F3 start/stop input-log recording, F4 replay + verify the last log.</para>
+    /// <para>Keys are polled by <c>DebugHotkeys</c> (Game.Character.Runtime, Input System <c>Keyboard.current</c>; the
+    /// project is Input-System-only, so this assembly stays free of input dependencies): F1 overlay on/off, F2 torture
+    /// mode on/off, F3 start/stop input-log recording, F4 replay + verify the last log. See <see cref="Command"/>.</para>
     /// </summary>
     [DefaultExecutionOrder(100)]
     public sealed class SimDebugOverlay : MonoBehaviour
@@ -22,10 +23,6 @@ namespace Game.Character.DebugTools
         [Range(4, TransitionLog.Capacity)] [SerializeField] private int logLines = 14;
         [Tooltip("Characters listed (lowest entity ids first).")]
         [Range(1, 16)] [SerializeField] private int maxCharacters = 4;
-        [SerializeField] private KeyCode toggleOverlayKey = KeyCode.F1;
-        [SerializeField] private KeyCode toggleTortureKey = KeyCode.F2;
-        [SerializeField] private KeyCode toggleRecordKey = KeyCode.F3;
-        [SerializeField] private KeyCode replayKey = KeyCode.F4;
 
         private readonly TransitionLog _log = new TransitionLog();
         private readonly StringBuilder _sb = new StringBuilder(2048);
@@ -74,8 +71,6 @@ namespace Game.Character.DebugTools
 
         private void OnGUI()
         {
-            Event e = Event.current;
-            if (e.type == EventType.KeyDown) HandleKey(e);
             if (!visible || _source == null) return;
             SimRunner runner = _source.Runner;
             if (runner == null) return;
@@ -104,13 +99,29 @@ namespace Game.Character.DebugTools
             return n;
         }
 
-        private void HandleKey(Event e)
+        public enum DebugCommand
         {
-            if (e.keyCode == toggleOverlayKey) { visible = !visible; e.Use(); }
-            else if (_source == null) { }
-            else if (e.keyCode == toggleTortureKey) { _source.TortureMode = !_source.TortureMode; e.Use(); }
-            else if (e.keyCode == toggleRecordKey) { _source.ToggleRecording(); e.Use(); }
-            else if (e.keyCode == replayKey) { _source.ReplayLastLog(); e.Use(); }
+            ToggleOverlay,
+            ToggleTorture,
+            ToggleRecording,
+            ReplayLastLog,
+        }
+
+        /// <summary>Execute a debug hotkey command (called by the key poller).</summary>
+        public void Command(DebugCommand command)
+        {
+            if (command == DebugCommand.ToggleOverlay)
+            {
+                visible = !visible;
+                return;
+            }
+            if (_source == null) return;
+            switch (command)
+            {
+                case DebugCommand.ToggleTorture: _source.TortureMode = !_source.TortureMode; break;
+                case DebugCommand.ToggleRecording: _source.ToggleRecording(); break;
+                case DebugCommand.ReplayLastLog: _source.ReplayLastLog(); break;
+            }
         }
 
         private void BuildText(SimRunner runner)
