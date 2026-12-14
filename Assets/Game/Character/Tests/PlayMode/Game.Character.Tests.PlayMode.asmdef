@@ -4,6 +4,8 @@
     "references": [
         "Game.Character.Sim",
         "Game.Character.Motor.KCC",
+        "Game.Character.Presentation",
+        "Game.Character.Runtime",
         "KinematicCharacterController",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"

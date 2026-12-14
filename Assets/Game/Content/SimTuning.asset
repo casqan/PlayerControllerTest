@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dea0ba745055fa141a94dd350da8184d, type: 3}
+  m_Name: SimTuning
+  m_EditorClassIdentifier: 
+  defaultHoldThresholdTicks: 20
+  movement:
+    Gravity: -19.62
+    TerminalFallSpeed: 40
+    GroundedGravityScale: 0
+    RisingGravityScale: 1
+    FallingGravityScale: 1
+    WalkSpeed: 2
+    RunSpeed: 6
+    SprintSpeed: 9
+    RunStickThreshold: 0.6
+    MoveDeadZone: 0.1
+    GroundAcceleration: 40
+    GroundDeceleration: 50
+    GroundTurnRate: 1080
+    AirAcceleration: 15
+    AirDeceleration: 4
+    AirTurnRate: 360
+    JumpHeight: 1.5
+    JumpReleaseVelocityFactor: 0.45
+    ExternalGroundFriction: 30
+    ExternalAirDrag: 3
+    SprintHoldTicks: 20
+    JumpUngroundTicks: 3
+    CoyoteTicks: 0
+    Reserved: 0
