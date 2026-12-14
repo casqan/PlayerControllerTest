@@ -51,6 +51,7 @@ namespace Game.Character.Tests
         {
             var r = NewRunner(new FlatGroundTestMotor());
             var inputs = new TickInputs();
+            inputs.AtSlot(0).Move = new Vector2(1f, 0f); // camera yaw 0: stick right = +X
             Vector3 start = r.World.Character(1).Motor.Position;
             bool landed = false;
             for (int t = 0; t < 60; t++)
