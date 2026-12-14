@@ -14,6 +14,9 @@ namespace Game.Character.Data
         private readonly List<DefinitionEntry> _definitions = new List<DefinitionEntry>();
         private readonly IRowList[] _rowsByKind = new IRowList[DefinitionKinds.Count];
 
+        /// <summary>Global tuning baked into the tables (default <see cref="SimTuning.Default"/>).</summary>
+        public SimTuning Tuning = SimTuning.Default;
+
         public void AddDefinition(int id, DefinitionKind kind) => _definitions.Add(new DefinitionEntry(id, kind));
 
         /// <summary>Add one row of <typeparamref name="T"/> to the table of <paramref name="kind"/>.</summary>
@@ -35,7 +38,7 @@ namespace Game.Character.Data
             for (int k = 0; k < _rowsByKind.Length; k++)
                 if (_rowsByKind[k] != null)
                     tables.Add(_rowsByKind[k].Build((DefinitionKind)k));
-            return new SimTables(_definitions, tables);
+            return new SimTables(_definitions, tables, Tuning);
         }
 
         private interface IRowList
@@ -67,7 +70,8 @@ namespace Game.Character.Data
     /// </summary>
     public static class SimTablesBaker
     {
-        public static SimTables Bake(DefinitionRegistry registry)
+        /// <param name="tuning">Tuning asset; null bakes <see cref="SimTuning.Default"/>.</param>
+        public static SimTables Bake(DefinitionRegistry registry, SimTuningAsset tuning = null)
         {
             if (registry == null) throw new ArgumentNullException(nameof(registry));
             var defs = new List<IdentifiedDefinition>();
@@ -83,10 +87,11 @@ namespace Game.Character.Data
 
             if (missing.Length > 0)
                 throw new BakeException("Registry is inconsistent (run Tools/Character/ID Registry/Validate):\n" + missing);
-            return Bake(defs);
+            return Bake(defs, tuning);
         }
 
-        public static SimTables Bake(IEnumerable<IdentifiedDefinition> definitions)
+        /// <param name="tuning">Tuning asset; null bakes <see cref="SimTuning.Default"/>.</param>
+        public static SimTables Bake(IEnumerable<IdentifiedDefinition> definitions, SimTuningAsset tuning = null)
         {
             if (definitions == null) throw new ArgumentNullException(nameof(definitions));
             var list = new List<IdentifiedDefinition>();
@@ -106,6 +111,7 @@ namespace Game.Character.Data
             if (errors.Length > 0) throw new BakeException(errors.ToString());
 
             var builder = new SimTablesBuilder();
+            if (tuning != null) builder.Tuning = tuning.ToSimTuning();
             foreach (IdentifiedDefinition d in list)
             {
                 builder.AddDefinition(d.StableId, d.Kind);

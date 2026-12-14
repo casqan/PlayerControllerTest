@@ -51,11 +51,15 @@ namespace Game.Character.Sim
         // 2. Edges: press / release / hold derivation, tap/hold intents (task 04, Design/02).
         private static void PhaseEdges(ref WorldState world, in TickInputs inputs, in SimContext ctx)
         {
+            ref readonly InputTuning tuning = ref ctx.Tables.Tuning.Input;
             for (int slot = 0; slot < CharacterArray.Capacity; slot++)
             {
                 ref CharacterState c = ref world.CharacterAtSlot(slot);
                 if (c.Active == 0) continue;
-                // InputEdgeSystem.Tick(ref c, inputs.Get(slot), ctx);  — task 04
+                // M2: build the IntentContext from the current action's transitions / the entry table (combo graph).
+                // Until then no Hold / Release transitions exist, so every press becomes a Press intent.
+                IntentContext context = IntentContext.None;
+                InputEdgeSystem.Tick(ref c, inputs.Get(slot), in context, in tuning);
             }
         }
 

@@ -27,7 +27,26 @@ namespace Game.Character.Sim
     /// <summary>Source of per-tick input for one entity (Design/02): player, AI (server-only) or replay.</summary>
     public interface IInputSource
     {
+        /// <summary>
+        /// Build the input for <paramref name="tick"/>. Called exactly once per simulated tick, in tick order (never
+        /// for replays: replays read the recorded history). Latched press/release bits are consumed by this call.
+        /// </summary>
         TickInput Sample(int tick);
+    }
+
+    /// <summary>
+    /// Edge service (not used by the sim): supplies the camera orientation an input source writes into
+    /// <see cref="TickInput.CameraYaw"/> / <see cref="TickInput.CameraPitch"/> at tick time (Design/02, 09). Implemented
+    /// by the camera rig (Cinemachine, Presentation); lives here so Input and Presentation need no reference to each other.
+    /// </summary>
+    public interface ICameraAngleProvider
+    {
+        /// <summary>
+        /// Current camera yaw in degrees (world, around +Y, 0 = looking along +Z, clockwise seen from above, i.e.
+        /// Unity's <c>transform.eulerAngles.y</c>) and pitch in degrees (positive = looking down, Unity's euler x
+        /// convention, in [-90, 90]). Returns false if no camera is available yet (the source then keeps the last value).
+        /// </summary>
+        bool TryGetCameraAngles(out float yawDegrees, out float pitchDegrees);
     }
 
     /// <summary>

@@ -116,15 +116,53 @@ namespace Game.Character.Sim
     {
         public const int MaxButtons = 32;
 
-        /// <summary>Previous tick's held bitmask.</summary>
+        /// <summary>Previous tick's held bitmask (= this tick's held mask after the Edges phase).</summary>
         public uint PreviousHeld;
         /// <summary>Derived this tick by the Edges phase.</summary>
         public uint Pressed;
         public uint Released;
         /// <summary>Buttons pressed whose tap/hold resolution is pending.</summary>
         public uint PendingTapHold;
-        /// <summary>Consecutive ticks held, per button bit (saturating).</summary>
+
+        // Intents created this tick (Design/02), one bitmask per IntentType, overwritten every tick by the Edges
+        // phase. Several buttons (and, rarely, several types for one button) can fire on one tick; the buffer
+        // (M2, Design/04) picks by tier, then Evade > Ultimate > Skill > Heavy > Light.
+        public uint PressIntents;
+        public uint TapIntents;
+        public uint HoldIntents;
+        public uint ReleaseIntents;
+
+        /// <summary>Consecutive world ticks held, per button bit (saturating).</summary>
         public fixed ushort HoldTicks[MaxButtons];
+        /// <summary>
+        /// Hold threshold captured when a pending tap/hold press began, per button bit (valid while the
+        /// <see cref="PendingTapHold"/> bit is set). Captured so a context change mid-hold cannot change it.
+        /// </summary>
+        public fixed ushort PendingHoldThreshold[MaxButtons];
+
+        public bool AnyIntent => (PressIntents | TapIntents | HoldIntents | ReleaseIntents) != 0;
+
+        /// <summary>The intent mask of <paramref name="type"/> (0 for None).</summary>
+        public uint IntentMask(IntentType type)
+        {
+            switch (type)
+            {
+                case IntentType.Press: return PressIntents;
+                case IntentType.Tap: return TapIntents;
+                case IntentType.Hold: return HoldIntents;
+                case IntentType.Release: return ReleaseIntents;
+                default: return 0;
+            }
+        }
+
+        public bool HasIntent(IntentType type, InputButton button) => (IntentMask(type) & (uint)button) != 0;
+
+        public bool IsPressed(InputButton b) => (Pressed & (uint)b) != 0;
+        public bool IsReleased(InputButton b) => (Released & (uint)b) != 0;
+        public bool IsHeld(InputButton b) => (PreviousHeld & (uint)b) != 0;
+
+        /// <summary>Consecutive ticks <paramref name="button"/> (a single bit) has been held.</summary>
+        public int GetHoldTicks(InputButton button) => HoldTicks[InputButtons.BitIndex(button)];
     }
 
     [StructLayout(LayoutKind.Sequential)]
