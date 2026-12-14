@@ -84,24 +84,29 @@ namespace Game.Character.Sim
         // 6. Resources: regen, cooldowns, drains (M3, Design/10).
         private static void PhaseResources(ref WorldState world, in TickInputs inputs, in SimContext ctx) { }
 
-        // 7. Movement mode: locomotion velocity, mode transitions, gravity scale (movement task, Design/03).
-        private static void PhaseMovementMode(ref WorldState world, in TickInputs inputs, in SimContext ctx) { }
+        // 7. Movement mode: grounding / landing, jump, mode transitions, locomotion velocity, facing, gravity scale
+        //    (Design/03). Emits Jumped / Landed.
+        private static void PhaseMovementMode(ref WorldState world, in TickInputs inputs, in SimContext ctx)
+        {
+            for (int slot = 0; slot < CharacterArray.Capacity; slot++)
+            {
+                ref CharacterState c = ref world.CharacterAtSlot(slot);
+                if (c.Active == 0) continue;
+                MovementModeSystem.Tick(ref c, inputs.Get(slot), in ctx, ref world.Events);
+            }
+        }
 
         // 8. Velocity composition (Design/03): planar = locomotion × weight + action motion + external;
         //    VerticalVelocity += gravity × GravityScale × dt, applied exactly once, here. Scaled by the entity's time scale.
         private static void PhaseVelocity(ref WorldState world, in TickInputs inputs, in SimContext ctx)
         {
+            ref readonly MovementTuning tuning = ref ctx.Tables.Tuning.Movement;
             float dt = ctx.Dt;
             for (int slot = 0; slot < CharacterArray.Capacity; slot++)
             {
                 ref CharacterState c = ref world.CharacterAtSlot(slot);
                 if (c.Active == 0) continue;
-
-                float scale = Fixed16.ToFloat(c.TimeScale.DeltaFx);
-                Vector3 planar = c.Movement.LocomotionVelocity * c.Movement.LocomotionWeight + c.External.Planar;
-                planar.y = 0f;
-                c.Motor.PlanarVelocity = planar;
-                c.Motor.VerticalVelocity += SimConstants.Gravity * c.Movement.GravityScale * dt * scale;
+                VelocityComposer.Tick(ref c, in tuning, dt);
             }
         }
 

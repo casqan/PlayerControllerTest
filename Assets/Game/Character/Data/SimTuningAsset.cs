@@ -15,17 +15,36 @@ namespace Game.Character.Data
         [Min(1)]
         [SerializeField] private int defaultHoldThresholdTicks = InputTuning.Default.DefaultHoldThresholdTicks;
 
+        [Header("Movement (Design/03)")]
+        [Tooltip("Gravity, locomotion, jump, external-channel decay. Speeds m/s, accelerations m/s², timing in ticks.")]
+        [SerializeField] private MovementTuning movement = MovementTuning.Default;
+
         public int DefaultHoldThresholdTicks
         {
             get => defaultHoldThresholdTicks;
             set => defaultHoldThresholdTicks = value;
         }
 
+        public MovementTuning Movement
+        {
+            get => movement;
+            set => movement = value;
+        }
+
+        /// <summary>Throws (via <see cref="SimTables"/>) at bake time if the movement values are invalid.</summary>
         public SimTuning ToSimTuning()
         {
             SimTuning t = SimTuning.Default;
             t.Input.DefaultHoldThresholdTicks = (ushort)Mathf.Clamp(defaultHoldThresholdTicks, 1, ushort.MaxValue);
+            t.Movement = movement;
+            t.Movement.Reserved = 0;
             return t;
+        }
+
+        private void OnValidate()
+        {
+            string error = movement.Validate();
+            if (error != null) Debug.LogWarning($"{name}: {error}", this);
         }
     }
 }
