@@ -21,7 +21,8 @@ namespace Game.Character.Sim
     /// </summary>
     public interface ICharacterMotor
     {
-        void Move(int entityId, ref MotorState state, Vector3 desiredVelocity, Quaternion desiredRotation, float dt, ref MotorHits hits);
+        void Move(int entityId, ref MotorState state, Vector3 desiredVelocity, Quaternion desiredRotation, float dt,
+            ref MotorHits hits);
     }
 
     /// <summary>Source of per-tick input for one entity (Design/02): player, AI (server-only) or replay.</summary>
@@ -59,15 +60,19 @@ namespace Game.Character.Sim
         public readonly ICharacterMotor Motor;
         public readonly SimTables Tables;
 
-        public SimContext(int tick, ICharacterMotor motor, SimTables tables)
+        /// <summary>Optional write-only diagnostics hook (debug overlay); null in replays, tests and servers. Never affects results.</summary>
+        public readonly ISimDiagnosticsSink Diagnostics;
+
+        public SimContext(int tick, ICharacterMotor motor, SimTables tables, ISimDiagnosticsSink diagnostics = null)
         {
             Tick = tick;
             Motor = motor;
             Tables = tables ?? SimTables.Empty;
+            Diagnostics = diagnostics;
         }
 
         public float Dt => SimConstants.FixedDt;
 
-        public SimContext WithTick(int tick) => new SimContext(tick, Motor, Tables);
+        public SimContext WithTick(int tick) => new SimContext(tick, Motor, Tables, Diagnostics);
     }
 }
