@@ -1,7 +1,7 @@
 {
     "name": "Game.Character.Motor.KCC",
     "rootNamespace": "Game.Character.Motor.KCC",
-    "references": ["Game.Character.Sim"],
+    "references": ["Game.Character.Sim", "KinematicCharacterController"],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
