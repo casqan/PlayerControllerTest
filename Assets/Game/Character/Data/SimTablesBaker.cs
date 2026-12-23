@@ -13,6 +13,7 @@ namespace Game.Character.Data
     {
         private readonly List<DefinitionEntry> _definitions = new List<DefinitionEntry>();
         private readonly IRowList[] _rowsByKind = new IRowList[DefinitionKinds.Count];
+        private readonly IPoolList[] _poolsByKind = new IPoolList[PoolKinds.Count];
 
         /// <summary>Global tuning baked into the tables (default <see cref="SimTuning.Default"/>).</summary>
         public SimTuning Tuning = SimTuning.Default;
@@ -31,6 +32,19 @@ namespace Game.Character.Data
             typed.Rows.Add(row);
         }
 
+        /// <summary>Append items to the pool of <paramref name="kind"/>; returns the start index of the appended slice.</summary>
+        public int AppendPool<T>(PoolKind kind, IReadOnlyList<T> items) where T : unmanaged
+        {
+            IPoolList list = _poolsByKind[(int)kind];
+            if (list == null) _poolsByKind[(int)kind] = list = new PoolList<T>();
+            if (!(list is PoolList<T> typed))
+                throw new InvalidOperationException(
+                    $"{kind} pool holds {list.ElementType.Name}; cannot append {typeof(T).Name}.");
+            int start = typed.Items.Count;
+            for (int i = 0; i < items.Count; i++) typed.Items.Add(items[i]);
+            return start;
+        }
+
         /// <summary>Build the tables. Throws (see <see cref="SimTables"/> / <see cref="BakedTable{T}"/>) on bad data.</summary>
         public SimTables Build()
         {
@@ -38,7 +52,24 @@ namespace Game.Character.Data
             for (int k = 0; k < _rowsByKind.Length; k++)
                 if (_rowsByKind[k] != null)
                     tables.Add(_rowsByKind[k].Build((DefinitionKind)k));
-            return new SimTables(_definitions, tables, Tuning);
+            var pools = new List<IBakedPool>();
+            for (int k = 0; k < _poolsByKind.Length; k++)
+                if (_poolsByKind[k] != null)
+                    pools.Add(_poolsByKind[k].Build((PoolKind)k));
+            return new SimTables(_definitions, tables, Tuning, pools);
+        }
+
+        private interface IPoolList
+        {
+            Type ElementType { get; }
+            IBakedPool Build(PoolKind kind);
+        }
+
+        private sealed class PoolList<T> : IPoolList where T : unmanaged
+        {
+            public readonly List<T> Items = new List<T>();
+            public Type ElementType => typeof(T);
+            public IBakedPool Build(PoolKind kind) => new BakedPool<T>(kind, Items);
         }
 
         private interface IRowList

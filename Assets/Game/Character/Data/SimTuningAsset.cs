@@ -19,6 +19,15 @@ namespace Game.Character.Data
         [Tooltip("Gravity, locomotion, jump, external-channel decay. Speeds m/s, accelerations m/s², timing in ticks.")]
         [SerializeField] private MovementTuning movement = MovementTuning.Default;
 
+        [Header("Actions (Design/04)")]
+        [SerializeField] private ActionTuning action = ActionTuning.Default;
+
+        public ActionTuning Action
+        {
+            get => action;
+            set => action = value;
+        }
+
         public int DefaultHoldThresholdTicks
         {
             get => defaultHoldThresholdTicks;
@@ -38,6 +47,8 @@ namespace Game.Character.Data
             t.Input.DefaultHoldThresholdTicks = (ushort)Mathf.Clamp(defaultHoldThresholdTicks, 1, ushort.MaxValue);
             t.Movement = movement;
             t.Movement.Reserved = 0;
+            t.Action = action;
+            t.Action.Reserved = 0;
             return t;
         }
 
