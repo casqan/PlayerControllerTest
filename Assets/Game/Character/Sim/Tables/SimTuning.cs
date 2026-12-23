@@ -220,6 +220,165 @@ namespace Game.Character.Sim
         }
     }
 
+    /// <summary>
+    /// Combat tuning (M3; Design/06, 07, 08). Fixed-point values are 16.16. Timing in ticks, speeds m/s, impulses are
+    /// velocity changes after dividing by mass. Placeholders until tuned in content (AGENTS.md: tuning is data).
+    /// </summary>
+    [Serializable]
+    [StructLayout(LayoutKind.Sequential)]
+    public struct CombatTuning
+    {
+        [Header("Hit-stop")]
+        [Tooltip("Global multiplier on every hit's HitStopTicks, 16.16 (65536 = 1.0).")]
+        public int HitStopGlobalMultiplierFx;
+        [Tooltip("PvP: scale of the attacker's hit-stop, 16.16 (the PvP victim gets no sim hit-stop).")]
+        public int PvPAttackerHitStopScaleFx;
+
+        [Header("Impulses")]
+        [Tooltip("Global multiplier on every impulse.")]
+        public float ImpulseMultiplier;
+        [Tooltip("Planar external speed cap (m/s) when a ReactionRow gives none.")]
+        public float MaxExternalSpeed;
+        [Tooltip("External planar speed below which the channel snaps to 0 (m/s).")]
+        public float ExternalRestSpeed;
+        [Tooltip("Impulse scale while SuperArmor absorbs the hit (tier None).")]
+        public float SuperArmorImpulseScale;
+        [Tooltip("Impulse scale of a Flinch (no reaction action). 0 = flinch has no impulse.")]
+        public float FlinchImpulseScale;
+
+        [Header("Body")]
+        [Tooltip("The one global body capsule used by hit detection (must equal the KCC motor capsule).")]
+        public float BodyCapsuleRadius;
+        public float BodyCapsuleHeight;
+
+        [Header("Soft separation")]
+        [Tooltip("Mobility weight per MassClass (Light, Medium, Heavy, Boss): heavier classes are pushed less.")]
+        public float MassWeight0;
+        public float MassWeight1;
+        public float MassWeight2;
+        public float MassWeight3;
+        [Tooltip("Cap of one pair's planar push per tick (m).")]
+        public float MaxSeparationPerTick;
+
+        [Header("Sweeps")]
+        [Tooltip("A sampled-rotation change larger than this many degrees splits the tick's sweep into sub-steps.")]
+        public float SweepSubStepDegrees;
+        [Tooltip("Maximum sweep sub-steps per tick (>= 1).")]
+        public byte MaxSweepSubSteps;
+        [Tooltip("Non-zero: friendly teams can hit each other.")]
+        public byte FriendlyFire;
+
+        [Header("Timing (ticks)")]
+        [Tooltip("Poise regen delay used when an archetype gives none.")]
+        public ushort PoiseRegenDelayTicks;
+        [Tooltip("Invulnerable ticks of the get-up (authored into the GetUp action; mirrored here for validators).")]
+        public ushort GetUpInvulnTicks;
+        [Tooltip("Airborne reactions cannot be air-recovered before this many ticks.")]
+        public ushort AirRecoveryMinTicks;
+        [Tooltip("UngroundTicks set by a launching impulse.")]
+        public ushort UngroundTicksOnLaunch;
+        [HideInInspector] public ushort Reserved;
+
+        [Header("Energy")]
+        [Tooltip("Energy refunded by a perfect dodge (M4).")]
+        public float PerfectDodgeEnergy;
+
+        public float MassWeight(int massClass)
+        {
+            switch (massClass)
+            {
+                case 0: return MassWeight0;
+                case 1: return MassWeight1;
+                case 2: return MassWeight2;
+                default: return MassWeight3;
+            }
+        }
+
+        public static CombatTuning Default => new CombatTuning
+        {
+            HitStopGlobalMultiplierFx = Fixed16.One,
+            PvPAttackerHitStopScaleFx = Fixed16.One,
+            ImpulseMultiplier = 1f,
+            MaxExternalSpeed = 25f,
+            ExternalRestSpeed = 0.05f,
+            SuperArmorImpulseScale = 0.25f,
+            FlinchImpulseScale = 0f,
+            BodyCapsuleRadius = 0.4f,
+            BodyCapsuleHeight = 1.8f,
+            MassWeight0 = 1f,
+            MassWeight1 = 0.7f,
+            MassWeight2 = 0.35f,
+            MassWeight3 = 0.1f,
+            MaxSeparationPerTick = 0.05f,
+            SweepSubStepDegrees = 20f,
+            MaxSweepSubSteps = 4,
+            FriendlyFire = 0,
+            PoiseRegenDelayTicks = 90,
+            GetUpInvulnTicks = 30,
+            AirRecoveryMinTicks = 12,
+            UngroundTicksOnLaunch = 6,
+            PerfectDodgeEnergy = 10f,
+        };
+
+        /// <summary>Null if valid, otherwise the first problem.</summary>
+        public string Validate()
+        {
+            if (HitStopGlobalMultiplierFx < 0 || PvPAttackerHitStopScaleFx < 0)
+                return "CombatTuning hit-stop multipliers must be >= 0.";
+            if (ImpulseMultiplier < 0f || SuperArmorImpulseScale < 0f || FlinchImpulseScale < 0f)
+                return "CombatTuning impulse scales must be >= 0.";
+            if (!(MaxExternalSpeed > 0f)) return "CombatTuning.MaxExternalSpeed must be > 0.";
+            if (ExternalRestSpeed < 0f) return "CombatTuning.ExternalRestSpeed must be >= 0.";
+            if (!(BodyCapsuleRadius > 0f) || !(BodyCapsuleHeight >= 2f * BodyCapsuleRadius))
+                return "CombatTuning body capsule needs radius > 0 and height >= 2 * radius.";
+            if (MassWeight0 < 0f || MassWeight1 < 0f || MassWeight2 < 0f || MassWeight3 < 0f)
+                return "CombatTuning mass weights must be >= 0.";
+            if (MaxSeparationPerTick < 0f) return "CombatTuning.MaxSeparationPerTick must be >= 0.";
+            if (!(SweepSubStepDegrees > 0f)) return "CombatTuning.SweepSubStepDegrees must be > 0.";
+            if (MaxSweepSubSteps < 1) return "CombatTuning.MaxSweepSubSteps must be >= 1.";
+            if (FriendlyFire > 1) return "CombatTuning.FriendlyFire must be 0 or 1.";
+            if (PerfectDodgeEnergy < 0f) return "CombatTuning.PerfectDodgeEnergy must be >= 0.";
+            if (Reserved != 0) return "CombatTuning.Reserved must be 0.";
+            return null;
+        }
+    }
+
+    /// <summary>Resource tuning (M3; Design/10). Stamina numbers are a NieR-like placeholder: cheap actions, fast regen.</summary>
+    [Serializable]
+    [StructLayout(LayoutKind.Sequential)]
+    public struct ResourceTuning
+    {
+        [Tooltip("Sprint can only be entered with at least this much stamina (about 1 s of drain).")]
+        public float SprintMinStamina;
+        [Tooltip("Stamina drained per world tick while sprinting.")]
+        public float SprintStaminaPerTick;
+        [Tooltip("Default dodge cost, mirrored for content validators (the cost itself lives in the action row).")]
+        public float DodgeStaminaDefault;
+        [Tooltip("Energy gained per hit when neither the spec nor the action gives a value.")]
+        public float EnergyPerHit;
+        [Tooltip("Stamina regen delay (world ticks) used when an archetype gives none.")]
+        public ushort StaminaRegenDelayDefault;
+        [HideInInspector] public ushort Reserved;
+
+        public static ResourceTuning Default => new ResourceTuning
+        {
+            SprintMinStamina = 15f,
+            SprintStaminaPerTick = 0.25f,
+            DodgeStaminaDefault = 12f,
+            EnergyPerHit = 2f,
+            StaminaRegenDelayDefault = 30,
+        };
+
+        /// <summary>Null if valid, otherwise the first problem.</summary>
+        public string Validate()
+        {
+            if (SprintMinStamina < 0f || SprintStaminaPerTick < 0f || DodgeStaminaDefault < 0f || EnergyPerHit < 0f)
+                return "ResourceTuning values must be >= 0.";
+            if (Reserved != 0) return "ResourceTuning.Reserved must be 0.";
+            return null;
+        }
+    }
+
     /// <summary>Global sim tuning baked next to the definition tables. Blittable, padding-free, hashed raw.</summary>
     [StructLayout(LayoutKind.Sequential)]
     public struct SimTuning
@@ -227,8 +386,13 @@ namespace Game.Character.Sim
         public InputTuning Input;
         public MovementTuning Movement;
         public ActionTuning Action;
+        public CombatTuning Combat;
+        public ResourceTuning Resource;
 
         public static SimTuning Default => new SimTuning
-            { Input = InputTuning.Default, Movement = MovementTuning.Default, Action = ActionTuning.Default };
+        {
+            Input = InputTuning.Default, Movement = MovementTuning.Default, Action = ActionTuning.Default,
+            Combat = CombatTuning.Default, Resource = ResourceTuning.Default,
+        };
     }
 }

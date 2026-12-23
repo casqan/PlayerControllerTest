@@ -15,6 +15,10 @@ namespace Game.Character.Sim
         HitboxSpec = 5,
         Projectile = 6,
         Prop = 7,
+        /// <summary>Character archetype (mass, resource maxima, thresholds, reaction set; M3).</summary>
+        Archetype = 8,
+        /// <summary>Per-archetype reaction table (one row per ReactionTier; M3).</summary>
+        ReactionSet = 9,
         /// <summary>Reserved for tests / tooling experiments. Never used by shipped content.</summary>
         Test = 255,
     }

@@ -24,6 +24,8 @@ namespace Game.Character.DebugTools
         [Range(4, TransitionLog.Capacity)] [SerializeField] private int logLines = 14;
         [Tooltip("Characters listed (lowest entity ids first).")]
         [Range(1, 16)] [SerializeField] private int maxCharacters = 4;
+        [Tooltip("Draw hitbox shapes, body capsules and sim props as gizmos (Scene view, or Game view with Gizmos on).")]
+        [SerializeField] private bool drawGizmos = true;
 
         private readonly TransitionLog _log = new TransitionLog();
         private readonly StringBuilder _sb = new StringBuilder(2048);
@@ -39,6 +41,12 @@ namespace Game.Character.DebugTools
         {
             get => visible;
             set => visible = value;
+        }
+
+        public bool DrawGizmos
+        {
+            get => drawGizmos;
+            set => drawGizmos = value;
         }
 
         public void SetSource(ISimDebugSource s)
@@ -161,7 +169,8 @@ namespace Game.Character.DebugTools
             sb.Append('\n');
             sb.Append(_source.IsRecording ? "<color=red>REC</color> " : "rec off ").Append("(F3 rec / F4 replay)  ")
                 .Append(_source.RecorderStatus ?? "").Append('\n');
-            sb.Append("events ").Append(w.Events.Count).Append("  pending ").Append(w.Pending.Count).Append('\n');
+            sb.Append("events ").Append(w.Events.Count).Append("  pending ").Append(w.Pending.Count).Append("  props ")
+                .Append(CountProps(ref w)).Append('\n');
 
             // Characters.
             int shown = 0;
@@ -220,7 +229,138 @@ namespace Game.Character.DebugTools
             int dodgeHold = ie.GetHoldTicks(InputButton.Dodge);
             if (dodgeHold > 0) sb.Append("  Dodge held ").Append(dodgeHold);
             sb.Append('\n');
+            AppendCombat(sb, ref c);
             AppendAction(sb, ref c, tables);
+        }
+
+        private static int CountProps(ref WorldState w)
+        {
+            int n = 0;
+            for (int i = 0; i < PropArray.Capacity; i++)
+                if (w.PropAtSlot(i).Active != 0) n++;
+            return n;
+        }
+
+        private static void AppendPool(StringBuilder sb, string label, in ResourcePool p)
+        {
+            sb.Append(label).Append(' ').Append(p.Current.ToString("0")).Append('/').Append(p.Max.ToString("0"));
+            if (p.RegenDelayTicks > 0) sb.Append(" (regen in ").Append(p.RegenDelayTicks).Append(')');
+            sb.Append("  ");
+        }
+
+        private unsafe void AppendCombat(StringBuilder sb, ref CharacterState c)
+        {
+            sb.Append("  ");
+            AppendPool(sb, "hp", in c.Resources.Health);
+            sb.Append("poise ").Append(c.Poise.Current.ToString("0")).Append('/').Append(c.Poise.Max.ToString("0"));
+            if (c.Poise.RegenDelayTicks > 0) sb.Append(" (regen in ").Append(c.Poise.RegenDelayTicks).Append(')');
+            sb.Append("  ");
+            AppendPool(sb, "stamina", in c.Resources.Stamina);
+            AppendPool(sb, "energy", in c.Resources.Energy);
+            sb.Append('\n');
+
+            sb.Append("  reaction ").Append(c.Reaction.Tier);
+            if (c.Reaction.Tier != ReactionTier.None)
+                sb.Append(" id ").Append(c.Reaction.ReactionId).Append(" for ").Append(Mathf.Max(0, runnerTick - c.Reaction.StartTick)).Append(" ticks");
+            if (c.Reaction.InvulnUntilTick >= runnerTick) sb.Append("  invuln until ").Append(c.Reaction.InvulnUntilTick);
+            if (c.Reaction.HasPendingImpulse != 0)
+                sb.Append("  <color=orange>pending impulse ").Append(V(c.Reaction.PendingImpulse)).Append("</color>");
+            sb.Append("  hit-registry ").Append(c.Hits.Count).Append('/').Append(HitRegistry.Capacity)
+                .Append("  ext planar ").Append(V(c.External.Planar)).Append(" |").Append(c.External.Planar.magnitude.ToString("0.00")).Append("|")
+                .Append("  vy ").Append(c.Motor.VerticalVelocity.ToString("0.00"))
+                .Append("  timescale ").Append(Fixed16.ToFloat(c.TimeScale.DeltaFx).ToString("0.00"))
+                .Append("  hitstop ").Append(c.TimeScale.HitStopTicks).Append('\n');
+
+            bool any = false;
+            for (int i = 0; i < ResourceState.MaxCooldowns; i++)
+            {
+                int cd = c.Resources.CooldownTicks[i];
+                if (cd <= 0) continue;
+                sb.Append(any ? "  " : "  cooldowns ").Append("slot").Append(i + 1).Append(':').Append(cd);
+                any = true;
+            }
+
+            if (any) sb.Append('\n');
+        }
+
+        // ---------------- gizmos ----------------
+
+        private void OnDrawGizmos()
+        {
+            if (!drawGizmos || !Application.isPlaying || _source == null) return;
+            SimRunner runner = _source.Runner;
+            if (runner == null) return;
+            ref WorldState w = ref runner.World;
+            SimTables tables = runner.Tables;
+            CombatTuning tune = tables.Tuning.Combat;
+            Span<WorldHitShape> shapes = stackalloc WorldHitShape[16];
+
+            for (int slot = 0; slot < CharacterArray.Capacity; slot++)
+            {
+                ref CharacterState c = ref w.CharacterAtSlot(slot);
+                if (c.Active == 0) continue;
+                bool dead = c.HasFlag(CharacterFlags.Dead);
+                Gizmos.color = dead ? new Color(0.4f, 0.4f, 0.4f) : new Color(0.2f, 0.9f, 0.3f, 0.8f);
+                DrawCapsule(c.Motor.Position, tune.BodyCapsuleRadius, tune.BodyCapsuleHeight);
+
+                int n = HitDetectionSystem.SampleCurrentShapes(in c, tables, shapes);
+                Gizmos.color = new Color(1f, 0.2f, 0.1f, 0.9f);
+                for (int i = 0; i < n; i++) DrawShape(in shapes[i]);
+            }
+
+            for (int slot = 0; slot < PropArray.Capacity; slot++)
+            {
+                ref PropState p = ref w.PropAtSlot(slot);
+                if (p.Active == 0) continue;
+                float radius = 0.4f, height = 1f;
+                if (tables.TryGetPropDef(p.DefinitionId, out PropDefRow def))
+                {
+                    height = def.BodyHeight;
+                    radius = Mathf.Max(0.05f, def.BodyRadius);
+                }
+
+                bool detonating = (p.Flags & (byte)PropStateFlags.Detonating) != 0;
+                Gizmos.color = detonating ? Color.yellow : new Color(1f, 0.6f, 0.1f, 0.9f);
+                DrawCapsule(p.Position, radius, Mathf.Max(height, 2f * radius));
+#if UNITY_EDITOR
+                UnityEditor.Handles.Label(p.Position + Vector3.up * (height + 0.2f),
+                    "prop " + p.PropId + "  hp " + p.Health.ToString("0") + (detonating ? "  BOOM" : ""));
+#endif
+            }
+        }
+
+        private static void DrawCapsule(Vector3 foot, float radius, float height)
+        {
+            Vector3 a = foot + Vector3.up * radius;
+            Vector3 b = foot + Vector3.up * Mathf.Max(radius, height - radius);
+            Gizmos.DrawWireSphere(a, radius);
+            Gizmos.DrawWireSphere(b, radius);
+            Gizmos.DrawLine(a + Vector3.right * radius, b + Vector3.right * radius);
+            Gizmos.DrawLine(a - Vector3.right * radius, b - Vector3.right * radius);
+            Gizmos.DrawLine(a + Vector3.forward * radius, b + Vector3.forward * radius);
+            Gizmos.DrawLine(a - Vector3.forward * radius, b - Vector3.forward * radius);
+        }
+
+        private static void DrawShape(in WorldHitShape s)
+        {
+            Matrix4x4 prev = Gizmos.matrix;
+            Gizmos.matrix = Matrix4x4.TRS(s.Center, s.Rotation, Vector3.one);
+            switch (s.Kind)
+            {
+                case HitShapeKind.Sphere:
+                    Gizmos.DrawWireSphere(Vector3.zero, s.Extents.x);
+                    break;
+                case HitShapeKind.Box:
+                    Gizmos.DrawWireCube(Vector3.zero, s.Extents * 2f);
+                    break;
+                default: // Capsule along local Y: x = radius, y = half segment length
+                    Gizmos.DrawWireSphere(Vector3.up * s.Extents.y, s.Extents.x);
+                    Gizmos.DrawWireSphere(Vector3.down * s.Extents.y, s.Extents.x);
+                    Gizmos.DrawLine(Vector3.up * s.Extents.y, Vector3.down * s.Extents.y);
+                    break;
+            }
+
+            Gizmos.matrix = prev;
         }
 
         private string Name(int id) => _source?.DescribeDefinition(id);

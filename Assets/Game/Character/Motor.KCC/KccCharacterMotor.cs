@@ -26,7 +26,7 @@ namespace Game.Character.Motor.KCC
     /// </para>
     /// Requires play mode (KCC's MonoBehaviour Awake/OnEnable must run).
     /// </summary>
-    public sealed class KccCharacterMotor : ICharacterMotor, ISimWorldQuery, IDisposable
+    public sealed class KccCharacterMotor : ICharacterMotor, ISimWorldQuery, ISimPropColliders, IDisposable
     {
         private readonly KccMotorConfig _config;
         private readonly int _collidableMask;
@@ -100,6 +100,25 @@ namespace Game.Character.Motor.KCC
             return Physics.Raycast(origin, Vector3.down, GroundProbeLift + Mathf.Max(0f, maxDrop), _collidableMask,
                 QueryTriggerInteraction.Ignore);
         }
+
+        /// <summary>
+        /// Explosion line of sight (M3): false if static geometry blocks the segment. Static layers only: sim props and
+        /// characters never block. Triggers are ignored.
+        /// </summary>
+        public bool LineOfSight(Vector3 from, Vector3 to) =>
+            !Physics.Linecast(from, to, _config.ResolvedStaticLayers.value, QueryTriggerInteraction.Ignore);
+
+        // ---------------- ISimPropColliders ----------------
+
+        private readonly SimPropColliderSync _propColliders = new SimPropColliderSync();
+
+        /// <summary>Bind a sim prop id to its collider (SimProp layer). Done by the scene binder; the collider is driven from WorldState.Props only.</summary>
+        public void RegisterPropCollider(int propId, Collider collider) => _propColliders.Register(propId, collider);
+
+        public void UnregisterPropCollider(int propId) => _propColliders.Unregister(propId);
+
+        /// <summary>Make every registered prop collider a pure function of <c>world.Props</c> (enabled = IsSolid, pose); syncs transforms only on change.</summary>
+        public void SyncProps(in WorldState world) => _propColliders.Sync(in world);
 
         // ---------------- ICharacterMotor ----------------
 

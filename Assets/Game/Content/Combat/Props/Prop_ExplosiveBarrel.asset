@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 641c18111f7604454a7a862a0caf5f1b, type: 3}
+  m_Name: Prop_ExplosiveBarrel
+  m_EditorClassIdentifier: 
+  _stableId: 23
+  maxHealth: 30
+  bodyRadius: 0.45
+  bodyHeight: 1
+  explosionRadius: 4.5
+  explosionDamage: 60
+  explosionPoise: 80
+  falloff: 0.75
+  explosionImpulse: {x: 14, y: 7, z: 0}
+  hitStopTicks: 6
+  explosionNeedsLineOfSight: 1
+  collisionKind: 1

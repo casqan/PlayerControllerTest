@@ -1,0 +1,96 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c6f62ec807dc4d9c885e1298c6a955b, type: 3}
+  m_Name: ReactionSet_Default
+  m_EditorClassIdentifier: 
+  _stableId: 24
+  reactions:
+  - tier: 2
+    forcedAction: {fileID: 11400000, guid: a82487e12c455495c8087fbbe168ecbb, type: 2}
+    impulseMultiplier: 1
+    gravityScale: 1
+    maxExternalSpeed: 0
+    onWall:
+      kind: 0
+      coefficient: 0.5
+      forcedAction: {fileID: 0}
+      minSpeed: 4
+    onGround:
+      kind: 0
+      coefficient: 0.5
+      forcedAction: {fileID: 0}
+      minSpeed: 0
+    airRecoveryCancelMask: 0
+  - tier: 3
+    forcedAction: {fileID: 11400000, guid: 44fecbf714d68401f84b88d044a1982f, type: 2}
+    impulseMultiplier: 1
+    gravityScale: 1
+    maxExternalSpeed: 0
+    onWall:
+      kind: 1
+      coefficient: 0.6
+      forcedAction: {fileID: 0}
+      minSpeed: 2
+    onGround:
+      kind: 0
+      coefficient: 0.5
+      forcedAction: {fileID: 0}
+      minSpeed: 0
+    airRecoveryCancelMask: 0
+  - tier: 4
+    forcedAction: {fileID: 11400000, guid: a035fe58901f344ef90507e7e2f00757, type: 2}
+    impulseMultiplier: 1
+    gravityScale: 0.6
+    maxExternalSpeed: 0
+    onWall:
+      kind: 1
+      coefficient: 0.5
+      forcedAction: {fileID: 0}
+      minSpeed: 2
+    onGround:
+      kind: 2
+      coefficient: 0.5
+      forcedAction: {fileID: 11400000, guid: a28e2d0cdc0b843b6a2e271f44c5e7db, type: 2}
+      minSpeed: 0
+    airRecoveryCancelMask: 0
+  - tier: 5
+    forcedAction: {fileID: 11400000, guid: a28e2d0cdc0b843b6a2e271f44c5e7db, type: 2}
+    impulseMultiplier: 1
+    gravityScale: 1
+    maxExternalSpeed: 0
+    onWall:
+      kind: 0
+      coefficient: 0.5
+      forcedAction: {fileID: 0}
+      minSpeed: 4
+    onGround:
+      kind: 0
+      coefficient: 0.5
+      forcedAction: {fileID: 0}
+      minSpeed: 0
+    airRecoveryCancelMask: 0
+  - tier: 6
+    forcedAction: {fileID: 11400000, guid: a7c0426c04d004a0ca677f48d1b5caf5, type: 2}
+    impulseMultiplier: 1
+    gravityScale: 1
+    maxExternalSpeed: 0
+    onWall:
+      kind: 0
+      coefficient: 0.5
+      forcedAction: {fileID: 0}
+      minSpeed: 4
+    onGround:
+      kind: 0
+      coefficient: 0.5
+      forcedAction: {fileID: 0}
+      minSpeed: 0
+    airRecoveryCancelMask: 0

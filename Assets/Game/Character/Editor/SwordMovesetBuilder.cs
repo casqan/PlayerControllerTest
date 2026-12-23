@@ -35,6 +35,9 @@ namespace Game.Character.Editor
             var a = new Dictionary<string, ActionDefinition>();
 
             // Lights: name, length, startup end, active end, lunge, clip.
+            // M3: reaction / hitbox content first, the sword windows reference the specs by stable id.
+            CombatContentBuilder.Build();
+
             Light(a, "Sword_Light_1", 30, 8, 14, 0.5f, Atk + "01_R.fbx");
             Light(a, "Sword_Light_2", 32, 9, 15, 0.6f, Atk + "02_L.fbx");
             Light(a, "Sword_Light_3", 34, 10, 16, 0.5f, Atk + "03_R.fbx");
@@ -43,9 +46,16 @@ namespace Game.Character.Editor
             Light(a, "Sword_Heavy_2", 54, 20, 30, 0.8f, Atk + "05_L.fbx", 0.5f);
             Light(a, "Sword_Charge_Slash", 60, 22, 34, 1.5f, Atk + "02_R.fbx", 0.55f);
             Light(a, "Sword_Dash_Attack", 38, 10, 20, 3.0f, Atk + "03_L.fbx", 0.45f);
+            // Juggle slashes (chain from the launcher) and the knockdown finisher.
+            Light(a, "Sword_Rising_1", 30, 7, 13, 0.3f, Atk + "04_R.fbx", 0.4f);
+            Light(a, "Sword_Rising_2", 30, 7, 13, 0.3f, Atk + "01_L.fbx", 0.4f);
+            Light(a, "Sword_Slam", 56, 20, 28, 0.6f, Atk + "05_R.fbx", 0.5f);
 
+            // Cheap, NieR-like stamina costs (Design/10); sprint drain lives in ResourceTuning.
             Dodge(a, "Ground_Dodge", 21, 6f, new Vector2(0, 1), true, 12, Anim + "Combat/HumanM@Dodge01.fbx");
             Dodge(a, "Backstep", 21, 2.5f, new Vector2(0, -1), false, 10, Anim + "Combat/HumanM@Dodge01.fbx");
+            Cost(a["Ground_Dodge"], 12f);
+            Cost(a["Backstep"], 8f);
             Jump(a);
 
             var moveset = BuildMoveset(a);
@@ -108,7 +118,7 @@ namespace Game.Character.Editor
             w.Add(new ActionWindowAuthoring(ActionWindowType.Startup, 0, startupEnd));
             w.Add(new ActionWindowAuthoring(ActionWindowType.Active, startupEnd + 1, activeEnd));
             w.Add(new ActionWindowAuthoring(ActionWindowType.Recovery, activeEnd + 1, len - 1));
-            w.Add(new ActionWindowAuthoring(ActionWindowType.Hitbox, startupEnd + 1, activeEnd, param: 0));
+            w.Add(new ActionWindowAuthoring(ActionWindowType.Hitbox, startupEnd + 1, activeEnd, param: CombatContentBuilder.SpecId("Hit_" + name.Substring("Sword_".Length))));
             w.Add(new ActionWindowAuthoring(ActionWindowType.InputBuffer, bufStart, len - 1));
             w.Add(new ActionWindowAuthoring(ActionWindowType.Cancel, Mathf.Min(cancelStart, bufStart), len - 1, Basic));
             w.Add(new ActionWindowAuthoring(ActionWindowType.Cancel, 4, len - 1, Evade));
@@ -141,6 +151,13 @@ namespace Game.Character.Editor
             w.Add(new ActionWindowAuthoring(ActionWindowType.Cancel, 12, len - 1, Loco));
             SetClip(d, clipPath);
             Save(d, a, name);
+        }
+
+        static void Cost(ActionDefinition d, float stamina)
+        {
+            d.startCostResource = ResourceKind.Stamina;
+            d.startCostAmount = stamina;
+            EditorUtility.SetDirty(d);
         }
 
         static void Jump(Dictionary<string, ActionDefinition> a)
@@ -197,7 +214,8 @@ namespace Game.Character.Editor
             }
 
             string[] order = { "Sword_Light_1", "Sword_Light_2", "Sword_Light_3", "Sword_Light_4", "Sword_Heavy_1", "Sword_Heavy_2",
-                "Sword_Charge_Slash", "Sword_Dash_Attack", "Ground_Dodge", "Backstep", "Jump" };
+                "Sword_Charge_Slash", "Sword_Dash_Attack", "Sword_Rising_1", "Sword_Rising_2", "Sword_Slam",
+                "Ground_Dodge", "Backstep", "Jump" };
             m.actions = new List<ActionDefinition>();
             foreach (string n in order) m.actions.Add(a[n]);
 
@@ -224,8 +242,13 @@ namespace Game.Character.Editor
             Add("Sword_Light_1", Charge(), T(a["Sword_Light_2"], L), T(a["Sword_Heavy_1"], H));
             Add("Sword_Light_2", Charge(), T(a["Sword_Light_3"], L), T(a["Sword_Heavy_2"], H));
             Add("Sword_Light_3", Charge(), T(a["Sword_Light_4"], L), T(a["Sword_Heavy_1"], H));
-            Add("Sword_Light_4", Charge());
-            Add("Sword_Heavy_1", Charge(), T(a["Sword_Heavy_2"], H));
+            Add("Sword_Light_4", Charge(), T(a["Sword_Slam"], H));
+            Add("Sword_Heavy_1", Charge(), T(a["Sword_Heavy_2"], H), T(a["Sword_Rising_1"], L));
+            Add("Sword_Heavy_2", Charge(), T(a["Sword_Slam"], H), T(a["Sword_Rising_1"], L));
+            // Launcher -> juggle loop: Charge Slash launches, Light keeps the target in the air, Heavy finishes.
+            Add("Sword_Charge_Slash", T(a["Sword_Rising_1"], L), T(a["Sword_Heavy_2"], H));
+            Add("Sword_Rising_1", T(a["Sword_Rising_2"], L), T(a["Sword_Heavy_2"], H));
+            Add("Sword_Rising_2", T(a["Sword_Rising_1"], L), T(a["Sword_Heavy_2"], H));
 
             EditorUtility.SetDirty(m);
             return m;

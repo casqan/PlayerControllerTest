@@ -38,6 +38,17 @@ namespace Game.Character.Sim
         Death = 6,
     }
 
+    /// <summary>Bits of <see cref="CharacterState.HitFlags"/> (M3 reactions).</summary>
+    [Flags]
+    public enum CharacterHitFlags : byte
+    {
+        None = 0,
+        /// <summary>The get-up after a knockdown is running.</summary>
+        InGetUp = 1 << 0,
+        /// <summary>The Death reaction / Died event were already produced for this character.</summary>
+        DeathHandled = 1 << 1,
+    }
+
     public enum IntentType : byte
     {
         None = 0,
@@ -207,8 +218,17 @@ namespace Game.Character.Sim
         public Vector3 PendingImpulse;
         public ReactionTier Tier;
         public byte HasPendingImpulse;
-        public ushort Reserved;
+        /// <summary>Id of the reaction row in effect (stable id of the Forced action started by the last reaction; 0 = none, truncated to 16 bits).</summary>
+        public ushort ReactionId;
         public int StartTick;
+        /// <summary>Hits are ignored while the world tick is &lt;= this (get-up / post-reaction grace).</summary>
+        public int InvulnUntilTick;
+        public int LastHitTick;
+        public int LastHitSource;
+        /// <summary>SourceSequence of the last applied hit (diagnostics, juggle ordering).</summary>
+        public int LastHitSequence;
+        /// <summary>Magnitude of the last applied impulse (the Died event forwards it to the ragdoll).</summary>
+        public float LastImpulseMagnitude;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -219,6 +239,8 @@ namespace Game.Character.Sim
         /// <summary>World ticks until regen resumes.</summary>
         public int RegenDelayTicks;
         public int LastBrokenTick;
+        /// <summary>World tick poise was last reduced (regen delay runs from it).</summary>
+        public int LastDamagedTick;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -228,6 +250,10 @@ namespace Game.Character.Sim
         public float Max;
         /// <summary>World ticks until regen resumes.</summary>
         public int RegenDelayTicks;
+        /// <summary>Regen per world tick once the delay since <see cref="LastSpentTick"/> has passed.</summary>
+        public float RegenPerTick;
+        /// <summary>World tick the pool was last spent from (regen delay runs from it).</summary>
+        public int LastSpentTick;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -302,7 +328,8 @@ namespace Game.Character.Sim
         public int WindowActionId;
         public int WindowIndex;
         public int Count;
-        public int Reserved;
+        /// <summary>World tick the open window was (re)opened.</summary>
+        public int WindowOpenTick;
         public fixed int TargetIds[Capacity];
         public fixed int LastHitActionTicks[Capacity];
     }
@@ -330,8 +357,12 @@ namespace Game.Character.Sim
         public byte MassClass;
         /// <summary>1 = slot in use.</summary>
         public byte Active;
-        public byte Reserved;
+        /// <summary><see cref="CharacterHitFlags"/>.</summary>
+        public byte HitFlags;
         public CharacterFlags Flags;
+        /// <summary>Stable id of the character's <see cref="DefinitionKind.Archetype"/> (0 = none; ids &lt;= 65535).</summary>
+        public ushort ArchetypeId;
+        public ushort Reserved;
 
         public MotorState Motor;
         public MotorHits MotorHits;

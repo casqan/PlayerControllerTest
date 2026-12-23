@@ -85,6 +85,10 @@ namespace Game.Character.Sim
         StartsJump = 1u << 6,
         /// <summary>Holding Dodge when this action ends (or is move-cancelled) enters Sprint (Design/02: sprint = hold Dodge after a dodge).</summary>
         ArmsSprint = 1u << 7,
+        /// <summary>A Forced reaction action (flinch-free hit reaction, knockback, launch, knockdown, get-up, death; M3). Wall/ground impacts apply only while this runs.</summary>
+        ForcedReaction = 1u << 8,
+        /// <summary>The reaction is airborne (launch): the movement mode treats the character as ungrounded while it runs (M3).</summary>
+        Ungrounded = 1u << 9,
     }
 
     /// <summary>Where an action's motion comes from (Design/13, Decision #46).</summary>
@@ -97,7 +101,7 @@ namespace Game.Character.Sim
         BakedRootMotion = 2,
     }
 
-    /// <summary>One action (Design/04). 40 bytes.</summary>
+    /// <summary>One action (Design/04). 56 bytes.</summary>
     [StructLayout(LayoutKind.Sequential)]
     public struct ActionRow
     {
@@ -108,7 +112,13 @@ namespace Game.Character.Sim
         public ActionMotionKind MotionKind;
         /// <summary>Buffer expiry for intents buffered during this action, scaled action ticks; 0 = tuning default.</summary>
         public ushort BufferExpiryTicks;
-        public int Reserved;
+        /// <summary>Resource paid once when the action starts from input (never refunded, never paid by Forced starts; M3).</summary>
+        public ResourceKind StartCostResource;
+        /// <summary>Resource drained every action tick (M3; 0 = none).</summary>
+        public ResourceKind PerTickCostResource;
+        /// <summary>1-based cooldown slot into <see cref="ResourceState.CooldownTicks"/> (slot - 1); 0 = none.</summary>
+        public byte CooldownSlot;
+        public byte Reserved;
         /// <summary>Share of locomotion velocity kept during the action (attacks 0, aim-walk 0.5). Locomotion windows override it.</summary>
         public float LocomotionWeight;
         /// <summary>Used when <see cref="ActionFlags.OverrideGravityScale"/> is set.</summary>
@@ -119,6 +129,13 @@ namespace Game.Character.Sim
         /// <summary>Slice of <see cref="PoolKind.ActionMotion"/>: LengthTicks + 1 cumulative samples, or 0 if no motion.</summary>
         public int MotionStart;
         public int MotionCount;
+        public float StartCostAmount;
+        public float PerTickCost;
+        /// <summary>Energy gained by the attacker per hit of this action (added to the hitbox spec's EnergyGain; M3).</summary>
+        public float EnergyGainOnHit;
+        /// <summary>Cooldown started at action start, world ticks (0 = none).</summary>
+        public ushort CooldownTicks;
+        public ushort Reserved1;
 
         public bool Has(ActionFlags f) => (Flags & f) != 0;
     }

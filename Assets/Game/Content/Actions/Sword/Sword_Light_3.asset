@@ -25,6 +25,15 @@ MonoBehaviour:
   armsSprint: 0
   overrideGravity: 0
   gravityScale: 1
+  forcedReaction: 0
+  ungrounded: 0
+  startCostResource: 0
+  startCostAmount: 0
+  perTickCostResource: 0
+  perTickCost: 0
+  cooldownSlot: 0
+  cooldownTicks: 0
+  energyGainOnHit: 0
   locomotionWeight: 0
   motionKind: 1
   motionDistance: 0.5
@@ -79,7 +88,7 @@ MonoBehaviour:
     end: 16
     allowMask: 0
     value: 0
-    param: 0
+    param: 20
   - type: 6
     start: 11
     end: 33

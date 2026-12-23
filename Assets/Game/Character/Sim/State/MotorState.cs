@@ -50,6 +50,11 @@ namespace Game.Character.Sim
         public float VerticalVelocity;
         /// <summary>While &gt; 0 the motor adapter forces ungrounding (jump / launch). Counts down in world ticks.</summary>
         public int UngroundTicks;
+        /// <summary>
+        /// Planar displacement (m) requested by soft separation this tick; consumed (added to the planar desired
+        /// velocity as push / dt, then zeroed) by velocity composition so the next Motor step applies it through KCC.
+        /// </summary>
+        public Vector3 SeparationPush;
 
         public bool IsGrounded => IsStableOnGround != 0;
     }

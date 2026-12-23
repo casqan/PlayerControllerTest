@@ -19,8 +19,25 @@ namespace Game.Character.Sim
     /// </summary>
     public static class ComboResolver
     {
+        /// <summary>First resource / cooldown rejection of a candidate whose other conditions all passed.</summary>
+        private struct ResourceFail
+        {
+            public bool Any;
+            public int Button;
+            public int TargetActionId;
+            public ResourceKind Kind;
+            public float Amount;
+        }
+
         /// <param name="currentTick">Current action tick (scaled), -1 when there is no action.</param>
-        public static ComboMatch Resolve(in CharacterState c, in SimContext ctx, in MovesetRow moveset, int currentTick)
+        /// <param name="events">
+        /// The tick's event buffer. If nothing matched and the best candidate was skipped only for a resource / cooldown
+        /// requirement, <see cref="SimEventType.ActionRejectedResource"/> is emitted on the intent's first attempt tick
+        /// (<c>Buffer.CreatedTick == ctx.Tick</c>), so a buffered intent that keeps retrying does not spam events.
+        /// Payload: <c>ParamF0</c> = amount needed (cooldown: ticks remaining), <c>Param1</c> = <see cref="ResourceKind"/> (0 = cooldown).
+        /// </param>
+        public static ComboMatch Resolve(in CharacterState c, in SimContext ctx, in MovesetRow moveset, int currentTick,
+            ref SimEventBuffer events)
         {
             SimTables tables = ctx.Tables;
             ReadOnlySpan<TransitionRow> own = default;
@@ -31,11 +48,20 @@ namespace Game.Character.Sim
             float deadZone = tables.Tuning.Movement.MoveDeadZone;
             TransitionDirection dir = ActionInput.ClassifyDirection(c.Buffer.MoveX, c.Buffer.MoveY, c.Buffer.CameraYaw, facing, deadZone);
 
-            int found = Search(in c, in ctx, own, dir, currentTick, ActionStartKind.Transition, out ComboMatch m);
+            ResourceFail rf = default;
+            int found = Search(in c, in ctx, own, dir, currentTick, ActionStartKind.Transition, ref rf, out ComboMatch m);
             if (found >= 0) return m;
             bool fallback = c.Action.ActionId != 0;
-            found = Search(in c, in ctx, entry, dir, currentTick, fallback ? ActionStartKind.Fallback : ActionStartKind.Entry, out m);
+            found = Search(in c, in ctx, entry, dir, currentTick, fallback ? ActionStartKind.Fallback : ActionStartKind.Entry, ref rf, out m);
             if (found >= 0) return m;
+
+            if (rf.Any && c.Buffer.CreatedTick == ctx.Tick)
+            {
+                SimEvent e = SimEvents.Create(ctx.Tick, SimEventType.ActionRejectedResource, c.EntityId, c.Motor.Position,
+                    c.Action.ActionId, 0, rf.Button, 0, (int)rf.Kind);
+                e.ParamF0 = rf.Amount;
+                SimEvents.Emit(ref events, in e);
+            }
 
             if (ctx.Diagnostics != null)
                 ActionInput.Report(in ctx, c.EntityId, SimTransitionSubject.Action, SimTransitionOutcome.Rejected,
@@ -44,7 +70,7 @@ namespace Game.Character.Sim
         }
 
         private static int Search(in CharacterState c, in SimContext ctx, ReadOnlySpan<TransitionRow> list,
-            TransitionDirection dir, int tick, ActionStartKind kind, out ComboMatch match)
+            TransitionDirection dir, int tick, ActionStartKind kind, ref ResourceFail rf, out ComboMatch match)
         {
             uint button = 1u << c.Buffer.Button;
             bool diag = ctx.Diagnostics != null;
@@ -63,17 +89,22 @@ namespace Game.Character.Sim
                     continue;
                 }
 
-                if (tr.RequirementResource != ResourceKind.None)
+                if (!ResourceSystem.MeetsRequirement(in c, in ctx, in tr, out SimTransitionReason failReason,
+                        out ResourceKind failKind, out float has, out float needs))
                 {
-                    float has = Pool(in c, tr.RequirementResource);
-                    if (has < tr.RequirementAmount)
+                    if (!rf.Any)
                     {
-                        if (diag)
-                            ActionInput.Report(in ctx, c.EntityId, SimTransitionSubject.Action, SimTransitionOutcome.Rejected,
-                                SimTransitionReason.SkippedRequirement, c.Action.ActionId, tr.TargetActionId, button, i,
-                                (int)tr.RequirementResource, has, tr.RequirementAmount);
-                        continue;
+                        rf.Any = true;
+                        rf.Button = c.Buffer.Button;
+                        rf.TargetActionId = tr.TargetActionId;
+                        rf.Kind = failKind;
+                        rf.Amount = failReason == SimTransitionReason.OnCooldown ? has : needs;
                     }
+
+                    if (diag)
+                        ActionInput.Report(in ctx, c.EntityId, SimTransitionSubject.Action, SimTransitionOutcome.Rejected,
+                            failReason, c.Action.ActionId, tr.TargetActionId, button, i, (int)failKind, has, needs);
+                    continue;
                 }
 
                 match = new ComboMatch { Found = true, TargetActionId = tr.TargetActionId, Kind = kind, Index = i };
@@ -121,17 +152,6 @@ namespace Game.Character.Sim
                 return SkipCondition.ComboMemory;
 
             return SkipCondition.None;
-        }
-
-        private static float Pool(in CharacterState c, ResourceKind kind)
-        {
-            switch (kind)
-            {
-                case ResourceKind.Health: return c.Resources.Health.Current;
-                case ResourceKind.Stamina: return c.Resources.Stamina.Current;
-                case ResourceKind.Energy: return c.Resources.Energy.Current;
-                default: return 0f;
-            }
         }
     }
 }

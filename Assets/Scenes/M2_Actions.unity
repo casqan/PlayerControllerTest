@@ -1579,6 +1579,7 @@ MonoBehaviour:
   visible: 1
   logLines: 14
   maxCharacters: 4
+  drawGizmos: 1
 --- !u!4 &459773897
 Transform:
   m_ObjectHideFlags: 0
@@ -1642,6 +1643,8 @@ MonoBehaviour:
   tuning: {fileID: 11400000, guid: 4fed7153a831e0446af3ad6e962c6b18, type: 2}
   motorConfig: {fileID: 0}
   playerMoveset: {fileID: 11400000, guid: 5d19d9da114bd4ba4afcb892e089421b, type: 2}
+  playerArchetype: {fileID: 0}
+  playerTeam: 1
   playerInputSource: {fileID: 365186161}
   playerPresenter: {fileID: 1436863467}
   playerSpawn: {fileID: 1716268711}

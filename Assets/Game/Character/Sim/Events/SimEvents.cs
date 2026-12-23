@@ -45,6 +45,19 @@ namespace Game.Character.Sim
             return id == 0 ? 1u : id;
         }
 
+        /// <summary>
+        /// Window-index key for combat events (HitLanded, ReactionStarted): <c>sourceEntityId * 256 + windowIndex</c>, so
+        /// two attackers using the same action on one victim in the same tick get different EventIds (fits ushort for ids &lt;= 255).
+        /// Pass the hit's <c>SourceSequence</c> as <c>subKey</c>.
+        /// </summary>
+        public static int CombatWindowKey(int sourceEntityId, int windowIndex) => sourceEntityId * 256 + (windowIndex & 0xFF);
+
+        /// <summary>Pack the <see cref="SimEventType.HitLanded"/> Param1: tier (low 8 bits) and attacker id.</summary>
+        public static int PackHitLanded(ReactionTier tier, int attackerId) => (int)tier | (attackerId << 8);
+
+        public static ReactionTier HitLandedTier(in SimEvent e) => (ReactionTier)(e.Param1 & 0xFF);
+        public static int HitLandedAttacker(in SimEvent e) => e.Param1 >> 8;
+
         /// <summary>Build an event with its content-derived <see cref="SimEvent.EventId"/>.</summary>
         public static SimEvent Create(int tick, SimEventType type, int entityId, Vector3 position, int sourceActionId = 0,
             int windowIndex = 0, int subKey = 0, int param0 = 0, int param1 = 0)

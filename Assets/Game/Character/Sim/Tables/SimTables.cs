@@ -27,7 +27,7 @@ namespace Game.Character.Sim
     public sealed class SimTables
     {
         /// <summary>Bump when the hashing scheme or table semantics change, so old and new builds never match.</summary>
-        public const ulong FormatVersion = 2; // 2: pools + ActionTuning (M2)
+        public const ulong FormatVersion = 3; // 2: pools + ActionTuning (M2); 3: combat data + CombatTuning/ResourceTuning (M3)
 
         public static readonly SimTables Empty = new SimTables(Array.Empty<DefinitionEntry>(), Array.Empty<IBakedTable>());
 
@@ -66,6 +66,8 @@ namespace Game.Character.Sim
             if (movementError != null) throw new ArgumentException(movementError);
             string actionError = tuning.Action.Validate();
             if (actionError != null) throw new ArgumentException(actionError);
+            string combatError = tuning.Combat.Validate() ?? tuning.Resource.Validate();
+            if (combatError != null) throw new ArgumentException(combatError);
             if (pools == null) throw new ArgumentNullException(nameof(pools));
             for (int p = 0; p < pools.Count; p++)
             {
@@ -109,6 +111,8 @@ namespace Game.Character.Sim
             }
 
             string dataError = ActionData.Validate(this);
+            if (dataError != null) throw new ArgumentException(dataError);
+            dataError = CombatData.Validate(this);
             if (dataError != null) throw new ArgumentException(dataError);
             ContentHash = ComputeContentHash();
         }

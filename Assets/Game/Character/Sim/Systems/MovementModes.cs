@@ -77,6 +77,7 @@ namespace Game.Character.Sim
         public bool CanEnter(in CharacterState s, in TickInput input, in SimContext ctx)
         {
             ref readonly MovementTuning t = ref ctx.Tables.Tuning.Movement;
+            if (!ResourceSystem.CanSprint(in s, in ctx)) return false; // M3: stamina gate (min to enter, > 0 to stay)
             if (s.Equipment.ComposedMovesetId != 0)
             {
                 // With a moveset, Sprint = hold Dodge after an ArmsSprint action (armed), never during an action.

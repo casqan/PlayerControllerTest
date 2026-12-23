@@ -3,6 +3,7 @@
     "rootNamespace": "Game.Character.Editor",
     "references": ["Game.Character.Sim", "Game.Character.Data",
     "Game.Character.Presentation",
+    "Game.Character.Motor.KCC",
     "Game.Character.Runtime"
   ],
     "includePlatforms": ["Editor"],
