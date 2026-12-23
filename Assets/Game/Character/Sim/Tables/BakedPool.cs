@@ -14,6 +14,10 @@ namespace Game.Character.Sim
         ActionMotion = 2,
         Transitions = 3,
         MovesetActions = 4,
+        /// <summary>Keyed hit shapes of hitbox specs (M3).</summary>
+        HitShapes = 5,
+        /// <summary>Per-tier reaction rows of reaction sets (M3).</summary>
+        ReactionRows = 6,
     }
 
     public static class PoolKinds

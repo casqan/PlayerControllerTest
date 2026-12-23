@@ -63,17 +63,13 @@ namespace Game.Character.Sim
                     continue;
                 }
 
-                if (tr.RequirementResource != ResourceKind.None)
+                if (!ResourceSystem.MeetsRequirement(in c, in ctx, in tr, out SimTransitionReason failReason,
+                        out ResourceKind failKind, out float has, out float needs))
                 {
-                    float has = Pool(in c, tr.RequirementResource);
-                    if (has < tr.RequirementAmount)
-                    {
-                        if (diag)
-                            ActionInput.Report(in ctx, c.EntityId, SimTransitionSubject.Action, SimTransitionOutcome.Rejected,
-                                SimTransitionReason.SkippedRequirement, c.Action.ActionId, tr.TargetActionId, button, i,
-                                (int)tr.RequirementResource, has, tr.RequirementAmount);
-                        continue;
-                    }
+                    if (diag)
+                        ActionInput.Report(in ctx, c.EntityId, SimTransitionSubject.Action, SimTransitionOutcome.Rejected,
+                            failReason, c.Action.ActionId, tr.TargetActionId, button, i, (int)failKind, has, needs);
+                    continue;
                 }
 
                 match = new ComboMatch { Found = true, TargetActionId = tr.TargetActionId, Kind = kind, Index = i };
@@ -121,17 +117,6 @@ namespace Game.Character.Sim
                 return SkipCondition.ComboMemory;
 
             return SkipCondition.None;
-        }
-
-        private static float Pool(in CharacterState c, ResourceKind kind)
-        {
-            switch (kind)
-            {
-                case ResourceKind.Health: return c.Resources.Health.Current;
-                case ResourceKind.Stamina: return c.Resources.Stamina.Current;
-                case ResourceKind.Energy: return c.Resources.Energy.Current;
-                default: return 0f;
-            }
         }
     }
 }

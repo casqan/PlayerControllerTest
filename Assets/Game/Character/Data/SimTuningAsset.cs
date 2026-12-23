@@ -22,6 +22,24 @@ namespace Game.Character.Data
         [Header("Actions (Design/04)")]
         [SerializeField] private ActionTuning action = ActionTuning.Default;
 
+        [Header("Combat (M3, Design/06, 07, 08)")]
+        [SerializeField] private CombatTuning combat = CombatTuning.Default;
+
+        [Header("Resources (M3, Design/10)")]
+        [SerializeField] private ResourceTuning resource = ResourceTuning.Default;
+
+        public CombatTuning Combat
+        {
+            get => combat;
+            set => combat = value;
+        }
+
+        public ResourceTuning Resource
+        {
+            get => resource;
+            set => resource = value;
+        }
+
         public ActionTuning Action
         {
             get => action;
@@ -49,12 +67,18 @@ namespace Game.Character.Data
             t.Movement.Reserved = 0;
             t.Action = action;
             t.Action.Reserved = 0;
+            t.Combat = combat;
+            t.Combat.Reserved = 0;
+            t.Resource = resource;
+            t.Resource.Reserved = 0;
             return t;
         }
 
         private void OnValidate()
         {
             string error = movement.Validate();
+            if (error != null) Debug.LogWarning($"{name}: {error}", this);
+            error = combat.Validate() ?? resource.Validate();
             if (error != null) Debug.LogWarning($"{name}: {error}", this);
         }
     }

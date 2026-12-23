@@ -34,6 +34,25 @@ namespace Game.Character.Sim
     {
         /// <summary>True if there is walkable ground within <paramref name="maxDrop"/> metres below <paramref name="position"/>.</summary>
         bool HasGround(Vector3 position, float maxDrop);
+
+        /// <summary>
+        /// True if no static geometry blocks the segment <paramref name="from"/> → <paramref name="to"/> (explosion line of
+        /// sight, M3). Static layers only (never characters or sim props). Default: unobstructed; motors that can answer
+        /// (KCC: <c>Physics.Linecast</c>, test motor) override it.
+        /// </summary>
+        bool LineOfSight(Vector3 from, Vector3 to) => true;
+    }
+
+    /// <summary>
+    /// Optional motor capability (obtained as <c>ctx.Motor as ISimPropColliders</c>; M3, Design/01, 03): keeps the physics
+    /// colliders of sim props in step with <see cref="WorldState.Props"/>. Called at the head of the Motor phase every
+    /// tick (so replays after a rollback restore are covered). The collider state must be a pure function of
+    /// <c>world.Props</c> (enabled = <see cref="PropState.IsSolid"/>, pose = Position / Rotation), never of scene state.
+    /// Implementations apply only what differs from what they last applied and sync transforms only if something changed.
+    /// </summary>
+    public interface ISimPropColliders
+    {
+        void SyncProps(in WorldState world);
     }
 
     /// <summary>Source of per-tick input for one entity (Design/02): player, AI (server-only) or replay.</summary>

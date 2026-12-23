@@ -21,6 +21,9 @@ namespace Game.Character.Sim
             ref MotorState m = ref c.Motor;
 
             Vector3 planar = c.Movement.LocomotionVelocity * c.Movement.LocomotionWeight + actionMotion + c.External.Planar;
+            // Soft separation (phase 10 of the previous tick) can only reach the capsule through the next Motor step.
+            planar += m.SeparationPush / dt;
+            m.SeparationPush = Vector3.zero;
             planar.y = 0f;
             m.PlanarVelocity = planar;
 

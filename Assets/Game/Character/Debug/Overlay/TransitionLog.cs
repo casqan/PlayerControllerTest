@@ -47,7 +47,8 @@ namespace Game.Character.DebugTools
                 int idx = (_head - 1 - age + Capacity * 2) % Capacity;
                 ref Entry e = ref _ring[idx];
                 if (e.Record.EntityId != r.EntityId) continue;
-                bool actionLike = r.Subject == SimTransitionSubject.Buffer || r.Subject == SimTransitionSubject.Action;
+                bool actionLike = r.Subject == SimTransitionSubject.Buffer || r.Subject == SimTransitionSubject.Action ||
+                                  r.Subject == SimTransitionSubject.Hit || r.Subject == SimTransitionSubject.Resource;
                 if (e.Record.Subject == r.Subject && e.Record.Outcome == r.Outcome && e.Record.Reason == r.Reason &&
                     e.Record.To == r.To && r.Tick - e.Record.Tick <= 1 &&
                     (!actionLike || (e.Record.TargetActionId == r.TargetActionId && e.Record.Button == r.Button &&
@@ -134,6 +135,20 @@ namespace Game.Character.DebugTools
                 case SimTransitionReason.SprintInAction: return $"Sprint {outcome}: {Act(r.ActionId, names)} running";
                 case SimTransitionReason.LedgeStop: return $"Action {r.ActionId} motion stopped at ledge (tick {r.A})";
                 case SimTransitionReason.TargetContactStop: return $"Action {r.ActionId} motion stopped at contact with {r.A}";
+                case SimTransitionReason.InsufficientResource:
+                    return $"Rejected: {Act(r.TargetActionId, names)} needs {(ResourceKind)r.B} {r.ValueB:0.#} (has {r.ValueA:0.#})";
+                case SimTransitionReason.OnCooldown:
+                    return $"Rejected: {Act(r.TargetActionId, names)} on cooldown (slot {r.A}, {r.B} ticks left)";
+                case SimTransitionReason.HitRegistryFull:
+                    return $"Hit dropped: registry full ({r.B}), target {r.A} not hit";
+                case SimTransitionReason.HitIgnoredInvulnerable:
+                    return $"Hit from e{r.A} ignored: invulnerable ({(r.B == 1 ? "grace period" : "Invulnerable window")})";
+                case SimTransitionReason.HitIgnoredByPvP:
+                    return $"Hit from e{r.A} ignored: {(r.B == 1 ? "friendly fire off" : r.B == 2 ? "target is dead" : "PvP rules")}";
+                case SimTransitionReason.PoiseAbsorbed:
+                    return $"Hit from e{r.A} absorbed by poise ({r.ValueA:0.#} damage, poise left {r.B})";
+                case SimTransitionReason.PendingImpulseDeferred:
+                    return $"Impulse {r.ValueA:0.#} from e{r.A} deferred until hit-stop ends ({r.B} ticks left)";
                 default: return $"{r.Subject} {outcome}: {r.Reason} ({r.A}, {r.B})";
             }
         }

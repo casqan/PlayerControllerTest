@@ -177,7 +177,10 @@ namespace Game.Character.Sim
                             c.Action.ActionId, i, 0, w.Param);
                         SimEvents.Emit(ref events, in e);
                         break;
-                    // Hitbox open (M3) and SpawnProjectile (M5) fire here once their systems exist.
+                    case ActionWindowType.Hitbox:
+                        HitDetectionSystem.OnHitboxOpen(ref c, in ctx, i, in w);
+                        break;
+                    // SpawnProjectile (M5) fires here once its system exists.
                 }
             }
         }
@@ -198,6 +201,9 @@ namespace Game.Character.Sim
                     previous, m.TargetActionId, buttonBit, m.Index, tickBefore);
             }
 
+            // Resources: pay the start cost / start the cooldown (never for Forced starts; M3).
+            ResourceSystem.PayStartCost(ref c, in ctx, in target);
+
             // Facing: the current facing, or the intent's stick direction.
             float yaw = ActionInput.FacingYaw(in c);
             if (target.Has(ActionFlags.FaceIntentDirection) &&
@@ -205,9 +211,33 @@ namespace Game.Character.Sim
                     tables.Tuning.Movement.MoveDeadZone, out float stickYaw))
                 yaw = stickYaw;
 
+            BeginAction(ref c, in ctx, ref events, m.TargetActionId, in target, m.Kind, yaw);
+        }
+
+        /// <summary>
+        /// Start <paramref name="actionId"/> as a Forced action (reaction, get-up, death): no buffer, cancel-mask, cost or
+        /// requirement checks; keeps the current facing; drops the buffered intent. Refusal rules (Invulnerable,
+        /// SuperArmor) live in <see cref="ForcedActions.Start"/>. False if the action is unknown.
+        /// </summary>
+        public static bool StartForcedCore(ref CharacterState c, in SimContext ctx, ref SimEventBuffer events, int actionId,
+            ActionStartKind kind)
+        {
+            if (!ctx.Tables.TryGetAction(actionId, out ActionRow target)) return false;
+            if (ctx.Diagnostics != null)
+                ActionInput.Report(in ctx, c.EntityId, SimTransitionSubject.Action, SimTransitionOutcome.Accepted,
+                    SimTransitionReason.AcceptedEntry, c.Action.ActionId, actionId, 0, -1, (int)kind);
+            c.Buffer = default;
+            BeginAction(ref c, in ctx, ref events, actionId, in target, kind, ActionInput.FacingYaw(in c));
+            return true;
+        }
+
+        private static void BeginAction(ref CharacterState c, in SimContext ctx, ref SimEventBuffer events, int targetActionId,
+            in ActionRow target, ActionStartKind kind, float yaw)
+        {
+            int previous = c.Action.ActionId;
             ref ActionState a = ref c.Action;
             a.PreviousActionId = previous;
-            a.ActionId = m.TargetActionId;
+            a.ActionId = targetActionId;
             a.StartWorldTick = ctx.Tick;
             a.ElapsedTicksFx = 0;
             a.PrevElapsedTicksFx = 0;
@@ -221,11 +251,11 @@ namespace Game.Character.Sim
             c.Buffer = default;
 
             SimEvent e = SimEvents.Create(ctx.Tick, SimEventType.ActionStarted, c.EntityId, c.Motor.Position,
-                m.TargetActionId, 0, 0, previous, (int)m.Kind);
+                targetActionId, 0, 0, previous, (int)kind);
             SimEvents.Emit(ref events, in e);
 
             // Tick-0 windows.
-            FireOneShots(ref c, in ctx, ref events, tables.Windows(in target), 0, 0);
+            FireOneShots(ref c, in ctx, ref events, ctx.Tables.Windows(in target), 0, 0);
             a.LastFiredActionTick = 0;
         }
 

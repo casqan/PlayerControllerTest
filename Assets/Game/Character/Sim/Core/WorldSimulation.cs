@@ -83,12 +83,21 @@ namespace Game.Character.Sim
             {
                 ref CharacterState c = ref world.CharacterAtSlot(slot);
                 if (c.Active == 0) continue;
+                HitStopSystem.Tick(ref c, in ctx); // head of 5: hit-stop bookkeeping before the time scale advances
                 ActionSystem.Tick(ref c, inputs.Get(slot), in ctx, ref world.Events);
             }
         }
 
         // 6. Resources: regen, cooldowns, drains (M3, Design/10).
-        private static void PhaseResources(ref WorldState world, in TickInputs inputs, in SimContext ctx) { }
+        private static void PhaseResources(ref WorldState world, in TickInputs inputs, in SimContext ctx)
+        {
+            for (int slot = 0; slot < CharacterArray.Capacity; slot++)
+            {
+                ref CharacterState c = ref world.CharacterAtSlot(slot);
+                if (c.Active == 0) continue;
+                ResourceSystem.Run(ref c, in ctx, ref world.Events);
+            }
+        }
 
         // 7. Movement mode: grounding / landing, jump, mode transitions, locomotion velocity, facing, gravity scale
         //    (Design/03). Emits Jumped / Landed.
@@ -112,7 +121,9 @@ namespace Game.Character.Sim
             {
                 ref CharacterState c = ref world.CharacterAtSlot(slot);
                 if (c.Active == 0) continue;
-                // Action overrides (weight, gravity scale, facing) and action motion, after the mode defaults of phase 7.
+                // Pending impulse from a finished hit-stop lands first (M3), then the action overrides (weight, gravity
+                // scale, facing) and action motion, after the mode defaults of phase 7.
+                ReactionSystem.ApplyPendingImpulse(ref c, in ctx);
                 ActionMovement.Tick(ref c, ref world, inputs.Get(slot), in ctx, out Vector3 actionMotion);
                 VelocityComposer.Tick(ref c, in tuning, dt, actionMotion);
             }
@@ -123,6 +134,8 @@ namespace Game.Character.Sim
         {
             ICharacterMotor motor = ctx.Motor;
             float dt = ctx.Dt;
+            // Sim prop colliders follow WorldState.Props every tick (also after a rollback restore); optional capability.
+            (motor as ISimPropColliders)?.SyncProps(in world);
             for (int slot = 0; slot < CharacterArray.Capacity; slot++)
             {
                 ref CharacterState c = ref world.CharacterAtSlot(slot);
@@ -142,10 +155,15 @@ namespace Game.Character.Sim
         }
 
         // 10. Soft separation: symmetric planar push of overlapping capsules, pairs in (lower id, higher id) order (Design/03).
-        private static void PhaseSoftSeparation(ref WorldState world, in SimContext ctx) { }
+        private static void PhaseSoftSeparation(ref WorldState world, in SimContext ctx) =>
+            SoftSeparationSystem.Run(ref world, in ctx);
 
         // 11. Hit detection: swept hitboxes → registry → world queue (M3, Design/07).
-        private static void PhaseHitDetection(ref WorldState world, in SimContext ctx) { }
+        private static void PhaseHitDetection(ref WorldState world, in SimContext ctx)
+        {
+            HitDetectionSystem.Run(ref world, in ctx);
+            PropSystem.RunDetonations(ref world, in ctx);
+        }
 
         // 12. Projectiles: step / sweep / bounce / detonate (M5, Design/07).
         private static void PhaseProjectiles(ref WorldState world, in SimContext ctx) { }
@@ -154,6 +172,8 @@ namespace Game.Character.Sim
         //     The queue is always emptied at the end of the tick.
         private static void PhaseReactions(ref WorldState world, in SimContext ctx)
         {
+            ReactionSystem.Run(ref world, in ctx);
+            PropSystem.Run(ref world, in ctx);
             WorldStateOps.ClearPending(ref world);
         }
 

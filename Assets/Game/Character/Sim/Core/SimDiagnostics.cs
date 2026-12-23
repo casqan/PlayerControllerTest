@@ -13,6 +13,10 @@ namespace Game.Character.Sim
         Buffer = 5,
         /// <summary>Action / combo-graph decision (M2, Design/04, 05).</summary>
         Action = 6,
+        /// <summary>Hit pipeline decision (M3, Design/06, 07): generation, pre-checks, poise, impulses.</summary>
+        Hit = 7,
+        /// <summary>Resource pool decision (M3, Design/10): costs, cooldowns, drains.</summary>
+        Resource = 8,
     }
 
     public enum SimTransitionOutcome : byte
@@ -63,6 +67,15 @@ namespace Game.Character.Sim
         Completed = 68,             // A = action tick
         LedgeStop = 70,             // action motion zeroed: no ground ahead (A = action tick)
         TargetContactStop = 71,     // action motion clamped at the target contact distance (A = target id)
+        // resources (Subject Resource / Action; ActionId = the action, TargetActionId = the target action)
+        InsufficientResource = 80,  // A = transition index (-1 = none), B = ResourceKind, ValueA = has, ValueB = needs
+        OnCooldown = 81,            // A = cooldown slot (1-based), B = ticks remaining
+        // hits (Subject Hit; EntityId = victim, A = attacker id, B = detail)
+        HitRegistryFull = 90,       // EntityId = attacker, A = target id, B = registry capacity
+        HitIgnoredInvulnerable = 91, // A = attacker id, B = 1 if by InvulnUntilTick, 0 if by an Invulnerable window
+        HitIgnoredByPvP = 92,       // A = attacker id, B = 1 friendly fire, 2 dead target, 3 other
+        PoiseAbsorbed = 93,         // A = attacker id, B = effective poise remaining (rounded), ValueA = damage
+        PendingImpulseDeferred = 94, // A = attacker id, B = hit-stop ticks remaining, ValueA = impulse magnitude
     }
 
     /// <summary>Which condition of a button-matching transition failed (<see cref="SimTransitionReason.SkippedCondition"/> B).</summary>

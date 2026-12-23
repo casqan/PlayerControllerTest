@@ -96,6 +96,8 @@ namespace Game.Character.Sim
         public byte MassClass;
         /// <summary>Stable id of the character's moveset (0 = none). Written to Equipment.ComposedMovesetId.</summary>
         public int MovesetId;
+        /// <summary>Stable id of the character's archetype (0 = none; must be &lt;= 65535). Stats come from the baked table.</summary>
+        public int ArchetypeId;
     }
 
     /// <summary>Accessors and structural operations on <see cref="WorldState"/>. Stateless.</summary>
@@ -156,7 +158,14 @@ namespace Game.Character.Sim
         /// Occupy the lowest free slot and return its entity id (slot + 1), or 0 if full. The slot is zeroed first, then
         /// defaults are written (identity rotation, scale 1.0, gravity scale 1, locomotion weight 1, Grounded mode).
         /// </summary>
-        public static int AddCharacter(ref WorldState world, in CharacterSpawn spawn)
+        public static int AddCharacter(ref WorldState world, in CharacterSpawn spawn) => AddCharacter(ref world, in spawn, null);
+
+        /// <summary>
+        /// As <see cref="AddCharacter(ref WorldState, in CharacterSpawn)"/>; when <paramref name="tables"/> resolves
+        /// <see cref="CharacterSpawn.ArchetypeId"/>, the archetype's mass class and pool maxima / regen rates are written into
+        /// the character (Health, Poise and Stamina start full, Energy empty).
+        /// </summary>
+        public static int AddCharacter(ref WorldState world, in CharacterSpawn spawn, SimTables tables)
         {
             for (int slot = 0; slot < CharacterArray.Capacity; slot++)
             {
@@ -185,6 +194,16 @@ namespace Game.Character.Sim
                 c.Movement.ModeId = MovementModeId.Grounded;
                 c.Movement.ModeEnteredTick = world.Tick;
                 c.TimeScale.ScaleFx = Fixed16.One;
+                c.ArchetypeId = (ushort)spawn.ArchetypeId;
+                if (tables != null && spawn.ArchetypeId != 0 && tables.TryGetArchetype(spawn.ArchetypeId, out CharacterArchetypeRow arch))
+                {
+                    c.MassClass = arch.MassClass;
+                    c.Resources.Health = new ResourcePool { Current = arch.MaxHealth, Max = arch.MaxHealth, RegenPerTick = arch.HealthRegenPerTick };
+                    c.Resources.Stamina = new ResourcePool { Current = arch.StaminaMax, Max = arch.StaminaMax, RegenPerTick = arch.StaminaRegenPerTick };
+                    c.Resources.Energy = new ResourcePool { Current = 0f, Max = arch.EnergyMax };
+                    c.Poise.Current = c.Poise.Max = arch.MaxPoise;
+                }
+
                 return c.EntityId;
             }
             return 0;
@@ -256,7 +275,11 @@ namespace Game.Character.Sim
         public static ref PropState Prop(this ref WorldState world, int propId) => ref world.PropAtSlot(propId - 1);
 
         /// <summary>Occupy the lowest free prop slot; returns prop id or 0 if full.</summary>
-        public static int AddProp(ref WorldState world, ushort definitionId, Vector3 position, Quaternion rotation)
+        public static int AddProp(ref WorldState world, ushort definitionId, Vector3 position, Quaternion rotation) =>
+            AddProp(ref world, definitionId, position, rotation, null);
+
+        /// <summary>As <see cref="AddProp(ref WorldState, ushort, Vector3, Quaternion)"/>; Health starts at the definition's MaxHealth when <paramref name="tables"/> resolves it.</summary>
+        public static int AddProp(ref WorldState world, ushort definitionId, Vector3 position, Quaternion rotation, SimTables tables)
         {
             for (int slot = 0; slot < PropArray.Capacity; slot++)
             {
@@ -268,6 +291,7 @@ namespace Game.Character.Sim
                 p.DefinitionId = definitionId;
                 p.Position = p.PreviousPosition = position;
                 p.Rotation = p.PreviousRotation = rotation;
+                if (tables != null && tables.TryGetPropDef(definitionId, out PropDefRow def)) p.Health = def.MaxHealth;
                 return p.PropId;
             }
             return 0;

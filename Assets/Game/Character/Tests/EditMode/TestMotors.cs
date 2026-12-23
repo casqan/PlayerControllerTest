@@ -13,7 +13,16 @@ namespace Game.Character.Tests
         /// <summary>Optional cliff: ground exists only where x &lt; LedgeX (HasGround query only; the plane itself stays infinite).</summary>
         public float? LedgeX;
 
+        /// <summary>
+        /// Optional wall plane at x = WallX (solid for x &gt; WallX, outward normal -X). Moving into it clamps x and reports
+        /// <see cref="MotorHits.HitWall"/> with the speed into the wall (M3 wall-impact tests).
+        /// </summary>
+        public float? WallX;
+
         public bool HasGround(Vector3 position, float maxDrop) => !LedgeX.HasValue || position.x < LedgeX.Value;
+
+        /// <summary>No obstruction in the flat test world (static geometry only; there is none).</summary>
+        public bool LineOfSight(Vector3 from, Vector3 to) => true;
 
         public void Move(int entityId, ref MotorState state, Vector3 desiredVelocity, Quaternion desiredRotation, float dt, ref MotorHits hits)
         {
@@ -22,8 +31,17 @@ namespace Game.Character.Tests
             bool forceUnground = state.UngroundTicks > 0;
             bool grounded = !forceUnground && pos.y <= 0f;
             if (pos.y < 0f) pos.y = 0f;
+            bool hitWall = WallX.HasValue && pos.x > WallX.Value && desiredVelocity.x > 0f;
+            if (hitWall) pos.x = WallX.Value;
 
             hits = default;
+            if (hitWall)
+            {
+                hits.HitWall = 1;
+                hits.WallNormal = new Vector3(-1f, 0f, 0f);
+                hits.WallImpactSpeed = desiredVelocity.x;
+            }
+
             if (grounded && !wasGrounded)
             {
                 hits.Landed = 1;

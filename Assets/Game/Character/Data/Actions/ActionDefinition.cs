@@ -124,6 +124,21 @@ namespace Game.Character.Data
         public bool overrideGravity;
         public float gravityScale = 1f;
 
+        [Header("Combat (M3)")]
+        [Tooltip("A Forced reaction action: wall / ground impacts apply only while it runs.")]
+        public bool forcedReaction;
+        [Tooltip("The reaction is airborne (launch).")]
+        public bool ungrounded;
+        public ResourceKind startCostResource = ResourceKind.None;
+        [Min(0f)] public float startCostAmount;
+        public ResourceKind perTickCostResource = ResourceKind.None;
+        [Min(0f)] public float perTickCost;
+        [Tooltip("1-based slot into the character's cooldown table; 0 = no cooldown.")]
+        [Range(0, ResourceState.MaxCooldowns)] public int cooldownSlot;
+        [Min(0)] public int cooldownTicks;
+        [Tooltip("Energy the attacker gains per hit of this action.")]
+        [Min(0f)] public float energyGainOnHit;
+
         [Header("Movement")]
         [Range(0f, 1f)] public float locomotionWeight;
         public ActionMotionKind motionKind = ActionMotionKind.None;
@@ -194,6 +209,13 @@ namespace Game.Character.Data
                 GravityScale = gravityScale,
                 Flags = BuildFlags(),
                 MotionKind = ActionMotionKind.None,
+                StartCostResource = startCostResource,
+                StartCostAmount = startCostAmount,
+                PerTickCostResource = perTickCostResource,
+                PerTickCost = perTickCost,
+                CooldownSlot = (byte)Mathf.Clamp(cooldownSlot, 0, ResourceState.MaxCooldowns),
+                CooldownTicks = (ushort)Mathf.Clamp(cooldownTicks, 0, ushort.MaxValue),
+                EnergyGainOnHit = energyGainOnHit,
             };
             row.WindowCount = windowRows.Count;
             row.WindowStart = windowRows.Count > 0 ? builder.AppendPool(PoolKind.ActionWindows, windowRows) : 0;
@@ -220,6 +242,8 @@ namespace Game.Character.Data
             if (startsJump) f |= ActionFlags.StartsJump;
             if (armsSprint) f |= ActionFlags.ArmsSprint;
             if (overrideGravity) f |= ActionFlags.OverrideGravityScale;
+            if (forcedReaction) f |= ActionFlags.ForcedReaction;
+            if (ungrounded) f |= ActionFlags.Ungrounded;
             return f;
         }
 
