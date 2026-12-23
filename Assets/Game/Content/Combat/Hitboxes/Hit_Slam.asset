@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb98bdd6ae2d04a2d8a6f4fb052b5ba5, type: 3}
+  m_Name: Hit_Slam
+  m_EditorClassIdentifier: 
+  _stableId: 16
+  damage: 30
+  poiseDamage: 60
+  impulseLocal: {x: 0, y: 0, z: 3}
+  energyGain: 6
+  hitStopTicks: 10
+  multiHitIntervalTicks: 0
+  minReaction: 3
+  reactionOverride: {fileID: 11400000, guid: a28e2d0cdc0b843b6a2e271f44c5e7db, type: 2}
+  radial: 0
+  affectsSelf: 0
+  ignoreArmor: 0
+  unblockable: 0
+  shapes:
+  - tick: 0
+    kind: 1
+    center: {x: 0, y: 1.4, z: 1.8}
+    extents: {x: 0.9, y: 0.9, z: 0}
+    eulerAngles: {x: 0, y: 0, z: 90}
+  - tick: 1
+    kind: 1
+    center: {x: 0, y: 1.1999999, z: 1.8}
+    extents: {x: 0.9, y: 0.9, z: 0}
+    eulerAngles: {x: 0, y: 0, z: 90}
+  - tick: 2
+    kind: 1
+    center: {x: 0, y: 1, z: 1.8}
+    extents: {x: 0.9, y: 0.9, z: 0}
+    eulerAngles: {x: 0, y: 0, z: 90}
+  - tick: 3
+    kind: 1
+    center: {x: 0, y: 0.79999995, z: 1.8}
+    extents: {x: 0.9, y: 0.9, z: 0}
+    eulerAngles: {x: 0, y: 0, z: 90}
+  - tick: 4
+    kind: 1
+    center: {x: 0, y: 0.59999996, z: 1.8}
+    extents: {x: 0.9, y: 0.9, z: 0}
+    eulerAngles: {x: 0, y: 0, z: 90}
+  - tick: 5
+    kind: 1
+    center: {x: 0, y: 0.4, z: 1.8}
+    extents: {x: 0.9, y: 0.9, z: 0}
+    eulerAngles: {x: 0, y: 0, z: 90}

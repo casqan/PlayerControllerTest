@@ -43,6 +43,12 @@ namespace Game.Character.Runtime
         [Header("Player")] [Tooltip("Moveset of the player (its stable id goes into CharacterSpawn.MovesetId). Null = none, M1 behaviour.")] [SerializeField]
         private MovesetDefinition playerMoveset;
 
+        [Tooltip("Archetype of the player (pools, thresholds, reaction set). Null = none, M2 behaviour.")] [SerializeField]
+        private CharacterArchetypeDefinition playerArchetype;
+
+        [Tooltip("Team of the player (PvPRules: same team never hits; 0 = none).")] [SerializeField]
+        private byte playerTeam = 1;
+
         [Tooltip("Component implementing IInputSource (PlayerInputSource).")] [SerializeField]
         private MonoBehaviour playerInputSource;
 
@@ -183,7 +189,8 @@ namespace Game.Character.Runtime
 
             Transform spawn = playerSpawn != null ? playerSpawn : transform;
             PlayerEntityId = SpawnCharacter(spawn.position, Quaternion.Euler(0f, spawn.eulerAngles.y, 0f),
-                movesetId: playerMoveset != null ? playerMoveset.StableId : 0);
+                team: playerTeam, movesetId: playerMoveset != null ? playerMoveset.StableId : 0,
+                archetypeId: playerArchetype != null ? playerArchetype.StableId : 0);
 
             if (playerPresenter != null) AddPresenter(playerPresenter, PlayerEntityId);
             if (tortureMode) EnableTorture();
@@ -197,7 +204,8 @@ namespace Game.Character.Runtime
         /// (an out-of-tick mutation that is not snapshotted would be lost by the next rollback; the snapshot also raises
         /// <see cref="SimRunner.HistoryFloor"/>, so no rollback can cross the spawn).
         /// </summary>
-        public int SpawnCharacter(Vector3 position, Quaternion rotation, byte team = 0, byte massClass = 0, int movesetId = 0)
+        public int SpawnCharacter(Vector3 position, Quaternion rotation, byte team = 0, byte massClass = 0, int movesetId = 0,
+            int archetypeId = 0)
         {
             if (_recorder != null)
             {
@@ -211,12 +219,55 @@ namespace Game.Character.Runtime
                 new CharacterSpawn
                 {
                     Position = position, Rotation = rotation, Team = team, MassClass = massClass, MovesetId = movesetId,
-                });
+                    ArchetypeId = archetypeId,
+                }, _runner.Tables);
             if (id == 0) throw new InvalidOperationException("No free character slot.");
             _motor.EnsureMotor(id);
             _runner.SaveSnapshot();
             return id;
         }
+
+        /// <summary>
+        /// Out-of-tick respawn of a (dead) character into the same entity id, so its presenter and listeners stay bound
+        /// (debug / training dummy). Snapshots like <see cref="SpawnCharacter"/>. Returns false if the id could not be reused.
+        /// </summary>
+        public bool RespawnCharacter(int entityId, Vector3 position, Quaternion rotation, byte team, int movesetId, int archetypeId)
+        {
+            if (_runner == null || entityId < 1 || entityId > CharacterArray.Capacity) return false;
+            if (_recorder != null) { _recorder = null; RecorderStatus = "recording discarded (out-of-tick respawn)"; }
+            WorldStateOps.RemoveCharacter(ref _runner.World, entityId);
+            int id = WorldStateOps.AddCharacter(ref _runner.World,
+                new CharacterSpawn
+                {
+                    Position = position, Rotation = rotation, Team = team, MovesetId = movesetId, ArchetypeId = archetypeId,
+                }, _runner.Tables);
+            if (id != entityId)
+            {
+                Debug.LogError($"{nameof(LocalTickRunner)}: respawn of entity {entityId} got id {id}.", this);
+                return false;
+            }
+
+            _motor.DestroyMotor(entityId);
+            _motor.EnsureMotor(entityId);
+            _runner.SaveSnapshot();
+            return true;
+        }
+
+        /// <summary>
+        /// Out-of-tick prop spawn (barrel): adds the sim prop and stores a fresh snapshot (like <see cref="SpawnCharacter"/>).
+        /// Returns the prop id, 0 when the definition has no stable id or the world is full.
+        /// </summary>
+        public int SpawnProp(PropDefinition definition, Vector3 position, Quaternion rotation)
+        {
+            if (_runner == null || definition == null || definition.StableId <= 0 || definition.StableId > ushort.MaxValue) return 0;
+            if (_recorder != null) { _recorder = null; RecorderStatus = "recording discarded (out-of-tick spawn)"; }
+            int id = WorldStateOps.AddProp(ref _runner.World, (ushort)definition.StableId, position, rotation, _runner.Tables);
+            if (id != 0) _runner.SaveSnapshot();
+            return id;
+        }
+
+        /// <summary>Register a presentation listener for sim events (hit effects, ragdolls, flinch layers).</summary>
+        public void AddEventListener(ISimEventListener listener) => _events.AddListener(listener);
 
         /// <summary>
         /// Input source for a non-player entity (scripted dummies, tests; AI later). Sampled once per live tick in

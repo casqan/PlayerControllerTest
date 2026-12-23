@@ -22,6 +22,9 @@ MonoBehaviour:
   - {fileID: 11400000, guid: ac1d4d5cc156f449abbe55c257d1708b, type: 2}
   - {fileID: 11400000, guid: 5c20e66031f634a0a987d67f5adcd908, type: 2}
   - {fileID: 11400000, guid: b2f5129dab8cc47008d1fcc866f38766, type: 2}
+  - {fileID: 11400000, guid: 38b082a438dfa4fcd82d717cf3254f72, type: 2}
+  - {fileID: 11400000, guid: 37ba0939a67904bca95716a2bad4fee1, type: 2}
+  - {fileID: 11400000, guid: 67db05ad20fc0482d873f3a0b64d62ac, type: 2}
   - {fileID: 11400000, guid: 96eb83413861e4fa69b8b955cd62b416, type: 2}
   - {fileID: 11400000, guid: 49e0a72cfe551447f8afc7a491edeb16, type: 2}
   - {fileID: 11400000, guid: 28cc0e20d6c3241989e2e784ea3ced63, type: 2}
@@ -290,12 +293,185 @@ MonoBehaviour:
       comboMemory: {fileID: 0}
       requirementResource: 0
       requirementAmount: 0
+    - target: {fileID: 11400000, guid: 67db05ad20fc0482d873f3a0b64d62ac, type: 2}
+      button: 8
+      intent: 1
+      holdTicks: 0
+      direction: 0
+      ground: 0
+      timingStart: -1
+      timingEnd: -1
+      requiredFlags: 0
+      forbiddenFlags: 0
+      heldButtons: 0
+      notHeldButtons: 0
+      comboMemory: {fileID: 0}
+      requirementResource: 0
+      requirementAmount: 0
   - from: {fileID: 11400000, guid: fe0c348ec84f24d1ebfaaae07e22cee4, type: 2}
     transitions:
     - target: {fileID: 11400000, guid: 5c20e66031f634a0a987d67f5adcd908, type: 2}
       button: 8
       intent: 3
       holdTicks: 20
+      direction: 0
+      ground: 0
+      timingStart: -1
+      timingEnd: -1
+      requiredFlags: 0
+      forbiddenFlags: 0
+      heldButtons: 0
+      notHeldButtons: 0
+      comboMemory: {fileID: 0}
+      requirementResource: 0
+      requirementAmount: 0
+    - target: {fileID: 11400000, guid: ac1d4d5cc156f449abbe55c257d1708b, type: 2}
+      button: 8
+      intent: 1
+      holdTicks: 0
+      direction: 0
+      ground: 0
+      timingStart: -1
+      timingEnd: -1
+      requiredFlags: 0
+      forbiddenFlags: 0
+      heldButtons: 0
+      notHeldButtons: 0
+      comboMemory: {fileID: 0}
+      requirementResource: 0
+      requirementAmount: 0
+    - target: {fileID: 11400000, guid: 38b082a438dfa4fcd82d717cf3254f72, type: 2}
+      button: 4
+      intent: 1
+      holdTicks: 0
+      direction: 0
+      ground: 0
+      timingStart: -1
+      timingEnd: -1
+      requiredFlags: 0
+      forbiddenFlags: 0
+      heldButtons: 0
+      notHeldButtons: 0
+      comboMemory: {fileID: 0}
+      requirementResource: 0
+      requirementAmount: 0
+  - from: {fileID: 11400000, guid: ac1d4d5cc156f449abbe55c257d1708b, type: 2}
+    transitions:
+    - target: {fileID: 11400000, guid: 5c20e66031f634a0a987d67f5adcd908, type: 2}
+      button: 8
+      intent: 3
+      holdTicks: 20
+      direction: 0
+      ground: 0
+      timingStart: -1
+      timingEnd: -1
+      requiredFlags: 0
+      forbiddenFlags: 0
+      heldButtons: 0
+      notHeldButtons: 0
+      comboMemory: {fileID: 0}
+      requirementResource: 0
+      requirementAmount: 0
+    - target: {fileID: 11400000, guid: 67db05ad20fc0482d873f3a0b64d62ac, type: 2}
+      button: 8
+      intent: 1
+      holdTicks: 0
+      direction: 0
+      ground: 0
+      timingStart: -1
+      timingEnd: -1
+      requiredFlags: 0
+      forbiddenFlags: 0
+      heldButtons: 0
+      notHeldButtons: 0
+      comboMemory: {fileID: 0}
+      requirementResource: 0
+      requirementAmount: 0
+    - target: {fileID: 11400000, guid: 38b082a438dfa4fcd82d717cf3254f72, type: 2}
+      button: 4
+      intent: 1
+      holdTicks: 0
+      direction: 0
+      ground: 0
+      timingStart: -1
+      timingEnd: -1
+      requiredFlags: 0
+      forbiddenFlags: 0
+      heldButtons: 0
+      notHeldButtons: 0
+      comboMemory: {fileID: 0}
+      requirementResource: 0
+      requirementAmount: 0
+  - from: {fileID: 11400000, guid: 5c20e66031f634a0a987d67f5adcd908, type: 2}
+    transitions:
+    - target: {fileID: 11400000, guid: 38b082a438dfa4fcd82d717cf3254f72, type: 2}
+      button: 4
+      intent: 1
+      holdTicks: 0
+      direction: 0
+      ground: 0
+      timingStart: -1
+      timingEnd: -1
+      requiredFlags: 0
+      forbiddenFlags: 0
+      heldButtons: 0
+      notHeldButtons: 0
+      comboMemory: {fileID: 0}
+      requirementResource: 0
+      requirementAmount: 0
+    - target: {fileID: 11400000, guid: ac1d4d5cc156f449abbe55c257d1708b, type: 2}
+      button: 8
+      intent: 1
+      holdTicks: 0
+      direction: 0
+      ground: 0
+      timingStart: -1
+      timingEnd: -1
+      requiredFlags: 0
+      forbiddenFlags: 0
+      heldButtons: 0
+      notHeldButtons: 0
+      comboMemory: {fileID: 0}
+      requirementResource: 0
+      requirementAmount: 0
+  - from: {fileID: 11400000, guid: 38b082a438dfa4fcd82d717cf3254f72, type: 2}
+    transitions:
+    - target: {fileID: 11400000, guid: 37ba0939a67904bca95716a2bad4fee1, type: 2}
+      button: 4
+      intent: 1
+      holdTicks: 0
+      direction: 0
+      ground: 0
+      timingStart: -1
+      timingEnd: -1
+      requiredFlags: 0
+      forbiddenFlags: 0
+      heldButtons: 0
+      notHeldButtons: 0
+      comboMemory: {fileID: 0}
+      requirementResource: 0
+      requirementAmount: 0
+    - target: {fileID: 11400000, guid: ac1d4d5cc156f449abbe55c257d1708b, type: 2}
+      button: 8
+      intent: 1
+      holdTicks: 0
+      direction: 0
+      ground: 0
+      timingStart: -1
+      timingEnd: -1
+      requiredFlags: 0
+      forbiddenFlags: 0
+      heldButtons: 0
+      notHeldButtons: 0
+      comboMemory: {fileID: 0}
+      requirementResource: 0
+      requirementAmount: 0
+  - from: {fileID: 11400000, guid: 37ba0939a67904bca95716a2bad4fee1, type: 2}
+    transitions:
+    - target: {fileID: 11400000, guid: 38b082a438dfa4fcd82d717cf3254f72, type: 2}
+      button: 4
+      intent: 1
+      holdTicks: 0
       direction: 0
       ground: 0
       timingStart: -1

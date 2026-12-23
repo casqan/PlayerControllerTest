@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eb98bdd6ae2d04a2d8a6f4fb052b5ba5, type: 3}
+  m_Name: Hit_Rising_2
+  m_EditorClassIdentifier: 
+  _stableId: 14
+  damage: 10
+  poiseDamage: 20
+  impulseLocal: {x: 0, y: 6, z: 1.2}
+  energyGain: 3
+  hitStopTicks: 4
+  multiHitIntervalTicks: 0
+  minReaction: 4
+  reactionOverride: {fileID: 0}
+  radial: 0
+  affectsSelf: 0
+  ignoreArmor: 0
+  unblockable: 0
+  shapes:
+  - tick: 0
+    kind: 1
+    center: {x: 0, y: 1, z: 1.4}
+    extents: {x: 0.9, y: 0.9, z: 0}
+    eulerAngles: {x: 0, y: 0, z: 0}
+  - tick: 1
+    kind: 1
+    center: {x: 0, y: 1.24, z: 1.4}
+    extents: {x: 0.9, y: 0.9, z: 0}
+    eulerAngles: {x: 0, y: 0, z: 0}
+  - tick: 2
+    kind: 1
+    center: {x: 0, y: 1.48, z: 1.4}
+    extents: {x: 0.9, y: 0.9, z: 0}
+    eulerAngles: {x: 0, y: 0, z: 0}
+  - tick: 3
+    kind: 1
+    center: {x: 0, y: 1.72, z: 1.4}
+    extents: {x: 0.9, y: 0.9, z: 0}
+    eulerAngles: {x: 0, y: 0, z: 0}
+  - tick: 4
+    kind: 1
+    center: {x: 0, y: 1.96, z: 1.4}
+    extents: {x: 0.9, y: 0.9, z: 0}
+    eulerAngles: {x: 0, y: 0, z: 0}
+  - tick: 5
+    kind: 1
+    center: {x: 0, y: 2.2, z: 1.4}
+    extents: {x: 0.9, y: 0.9, z: 0}
+    eulerAngles: {x: 0, y: 0, z: 0}

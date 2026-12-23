@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b37fdfe0e82294fc38b00017f44a43ef, type: 3}
+  m_Name: Archetype_Dummy
+  m_EditorClassIdentifier: 
+  _stableId: 32
+  flags: 2
+  mass: 1
+  massClass: 1
+  maxHealth: 1500
+  healthRegenPerTick: 0.5
+  maxPoise: 0
+  poiseRegenPerTick: 0.5
+  poiseRegenDelayTicks: 90
+  staminaMax: 100
+  staminaRegenPerTick: 0.8
+  staminaRegenDelayTicks: 30
+  energyMax: 100
+  knockbackImpulse: 5
+  launchImpulse: 30
+  reactionSet: {fileID: 11400000, guid: 96df08ef66b7848d1bf5b256dc6f076e, type: 2}

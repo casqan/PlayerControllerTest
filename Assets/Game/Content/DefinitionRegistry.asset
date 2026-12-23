@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: DefinitionRegistry
   m_EditorClassIdentifier: 
   _data:
-    _nextId: 13
+    _nextId: 36
     _entries:
     - Guid: 28cc0e20d6c3241989e2e784ea3ced63
       Id: 1
@@ -63,4 +63,96 @@ MonoBehaviour:
       Id: 12
       Kind: 1
       Asset: {fileID: 11400000, guid: fe0c348ec84f24d1ebfaaae07e22cee4, type: 2}
+    - Guid: 16adfaa4b386946c78bc253445c50186
+      Id: 13
+      Kind: 5
+      Asset: {fileID: 11400000, guid: 16adfaa4b386946c78bc253445c50186, type: 2}
+    - Guid: 264cb7e69c8d54c71a76d544489b530c
+      Id: 14
+      Kind: 5
+      Asset: {fileID: 11400000, guid: 264cb7e69c8d54c71a76d544489b530c, type: 2}
+    - Guid: 3d2a29b369f8b46efbcee5b9e6290c4e
+      Id: 15
+      Kind: 5
+      Asset: {fileID: 11400000, guid: 3d2a29b369f8b46efbcee5b9e6290c4e, type: 2}
+    - Guid: 424fb798ed16d4d58847d018de8726fb
+      Id: 16
+      Kind: 5
+      Asset: {fileID: 11400000, guid: 424fb798ed16d4d58847d018de8726fb, type: 2}
+    - Guid: 4419269698bbc49a4b26fb52e5f826d0
+      Id: 17
+      Kind: 5
+      Asset: {fileID: 11400000, guid: 4419269698bbc49a4b26fb52e5f826d0, type: 2}
+    - Guid: 44fecbf714d68401f84b88d044a1982f
+      Id: 18
+      Kind: 1
+      Asset: {fileID: 11400000, guid: 44fecbf714d68401f84b88d044a1982f, type: 2}
+    - Guid: 4b14339c4af7f4bb5a4f20081212858e
+      Id: 19
+      Kind: 5
+      Asset: {fileID: 11400000, guid: 4b14339c4af7f4bb5a4f20081212858e, type: 2}
+    - Guid: 4de220a9f545942aba63b621493dc24f
+      Id: 20
+      Kind: 5
+      Asset: {fileID: 11400000, guid: 4de220a9f545942aba63b621493dc24f, type: 2}
+    - Guid: 5a161fb017f23465e8922bfcca1b71a0
+      Id: 21
+      Kind: 8
+      Asset: {fileID: 11400000, guid: 5a161fb017f23465e8922bfcca1b71a0, type: 2}
+    - Guid: 61abbcd87a9344148b2130a7a9e07048
+      Id: 22
+      Kind: 5
+      Asset: {fileID: 11400000, guid: 61abbcd87a9344148b2130a7a9e07048, type: 2}
+    - Guid: 68d309c47d50940aa89f36107bf44832
+      Id: 23
+      Kind: 7
+      Asset: {fileID: 11400000, guid: 68d309c47d50940aa89f36107bf44832, type: 2}
+    - Guid: 96df08ef66b7848d1bf5b256dc6f076e
+      Id: 24
+      Kind: 9
+      Asset: {fileID: 11400000, guid: 96df08ef66b7848d1bf5b256dc6f076e, type: 2}
+    - Guid: a035fe58901f344ef90507e7e2f00757
+      Id: 25
+      Kind: 1
+      Asset: {fileID: 11400000, guid: a035fe58901f344ef90507e7e2f00757, type: 2}
+    - Guid: a28e2d0cdc0b843b6a2e271f44c5e7db
+      Id: 26
+      Kind: 1
+      Asset: {fileID: 11400000, guid: a28e2d0cdc0b843b6a2e271f44c5e7db, type: 2}
+    - Guid: a7c0426c04d004a0ca677f48d1b5caf5
+      Id: 27
+      Kind: 1
+      Asset: {fileID: 11400000, guid: a7c0426c04d004a0ca677f48d1b5caf5, type: 2}
+    - Guid: a82487e12c455495c8087fbbe168ecbb
+      Id: 28
+      Kind: 1
+      Asset: {fileID: 11400000, guid: a82487e12c455495c8087fbbe168ecbb, type: 2}
+    - Guid: c8332ac69ee204e01bfbb5cf90796a1c
+      Id: 29
+      Kind: 5
+      Asset: {fileID: 11400000, guid: c8332ac69ee204e01bfbb5cf90796a1c, type: 2}
+    - Guid: ce38f51b010f44c6e97d8aaaf1154119
+      Id: 30
+      Kind: 5
+      Asset: {fileID: 11400000, guid: ce38f51b010f44c6e97d8aaaf1154119, type: 2}
+    - Guid: d48921fbd11774a238fb7136b2697444
+      Id: 31
+      Kind: 5
+      Asset: {fileID: 11400000, guid: d48921fbd11774a238fb7136b2697444, type: 2}
+    - Guid: d9e23f820a30c4a4cb09c4e6f02891df
+      Id: 32
+      Kind: 8
+      Asset: {fileID: 11400000, guid: d9e23f820a30c4a4cb09c4e6f02891df, type: 2}
+    - Guid: 37ba0939a67904bca95716a2bad4fee1
+      Id: 33
+      Kind: 1
+      Asset: {fileID: 11400000, guid: 37ba0939a67904bca95716a2bad4fee1, type: 2}
+    - Guid: 38b082a438dfa4fcd82d717cf3254f72
+      Id: 34
+      Kind: 1
+      Asset: {fileID: 11400000, guid: 38b082a438dfa4fcd82d717cf3254f72, type: 2}
+    - Guid: 67db05ad20fc0482d873f3a0b64d62ac
+      Id: 35
+      Kind: 1
+      Asset: {fileID: 11400000, guid: 67db05ad20fc0482d873f3a0b64d62ac, type: 2}
     _retiredIds: 

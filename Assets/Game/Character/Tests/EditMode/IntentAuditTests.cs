@@ -21,6 +21,9 @@ namespace Game.Character.Tests
         private const int Ticks = 900;
 
         private DefinitionRegistry _registry;
+
+        private static int PlayerArchetypeId() =>
+            AssetDatabase.LoadAssetAtPath<CharacterArchetypeDefinition>("Assets/Game/Content/Combat/Archetypes/Archetype_Player.asset").StableId;
         private SimTables _tables;
         private int _movesetId;
         private readonly Dictionary<string, int> _ids = new Dictionary<string, int>();
@@ -42,7 +45,7 @@ namespace Game.Character.Tests
         private SimRunner NewRunner()
         {
             var r = new SimRunner(new FlatGroundTestMotor(), _tables, 2048, 7);
-            WorldStateOps.AddCharacter(ref r.World, new CharacterSpawn { Rotation = Quaternion.identity, MovesetId = _movesetId });
+            WorldStateOps.AddCharacter(ref r.World, new CharacterSpawn { Rotation = Quaternion.identity, MovesetId = _movesetId, ArchetypeId = PlayerArchetypeId() }, _tables);
             r.World.Character(1).Motor.IsStableOnGround = 1;
             r.World.Character(1).Motor.FoundAnyGround = 1;
             r.SaveSnapshot();
