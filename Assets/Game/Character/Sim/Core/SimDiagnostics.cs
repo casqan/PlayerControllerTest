@@ -43,6 +43,8 @@ namespace Game.Character.Sim
         HoldTooShort = 31,     // A = hold ticks, B = required
         NoMoveInput = 32,
         DodgeReleased = 33,
+        SprintNotArmed = 34,   // moveset: Sprint needs a prior ArmsSprint action
+        SprintInAction = 35,   // moveset: Sprint not allowed during an action
         // input buffer (Button = intent button)
         Buffered = 50,              // A = IntentType, B = hold ticks
         Replaced = 51,              // A = replaced intent's button bit index, B = IntentType
@@ -59,6 +61,8 @@ namespace Game.Character.Sim
         SkippedCondition = 66,      // A = transition index, B = SkipCondition
         MoveCancel = 67,            // A = action tick
         Completed = 68,             // A = action tick
+        LedgeStop = 70,             // action motion zeroed: no ground ahead (A = action tick)
+        TargetContactStop = 71,     // action motion clamped at the target contact distance (A = target id)
     }
 
     /// <summary>Which condition of a button-matching transition failed (<see cref="SimTransitionReason.SkippedCondition"/> B).</summary>

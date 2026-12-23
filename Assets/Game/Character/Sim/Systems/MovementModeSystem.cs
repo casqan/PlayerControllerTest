@@ -42,7 +42,16 @@ namespace Game.Character.Sim
 
             // 3. Jump on a Jump press intent (M2: the jump becomes an entry-table action through the buffer), else the
             //    variable-jump cut: releasing Jump while rising cuts the upward velocity once.
-            bool jumpIntent = c.InputEdges.HasIntent(IntentType.Press, InputButton.Jump);
+            // With a moveset (Decision #56) Jump is an entry-table action that sets JumpRequested; the request is
+            // consumed (cleared) here whether or not the jump is possible. Without a moveset the raw press jumps (M1).
+            bool hasMoveset = c.Equipment.ComposedMovesetId != 0;
+            bool jumpIntent;
+            if (hasMoveset)
+            {
+                jumpIntent = (c.Action.Flags & (uint)ActionRuntimeFlags.JumpRequested) != 0;
+                c.Action.Flags &= ~(uint)ActionRuntimeFlags.JumpRequested;
+            }
+            else jumpIntent = c.InputEdges.HasIntent(IntentType.Press, InputButton.Jump);
             if (!frozen && jumpIntent && CanGroundJump(in c, in t, ctx.Tick))
             {
                 if (ctx.Diagnostics != null) ReportJump(in ctx, in c, in t, accepted: true);
@@ -61,7 +70,9 @@ namespace Game.Character.Sim
                 if (!frozen) ApplyJumpCut(ref c, in t, in ctx);
             }
 
-            // 4. Ground modes: Grounded ↔ Sprint.
+            // 4. Ground modes: Grounded ↔ Sprint. With a moveset, releasing Dodge disarms sprint (ArmsSprint actions).
+            if (hasMoveset && !c.InputEdges.IsHeld(InputButton.Dodge))
+                c.Action.Flags &= ~(uint)ActionRuntimeFlags.SprintArmed;
             if (MovementModes.IsGroundMode(mv.ModeId))
             {
                 MovementModeId wanted = MovementModes.Sprint.CanEnter(in c, in input, in ctx)
@@ -217,6 +228,20 @@ namespace Game.Character.Sim
 
             // Grounded and staying Grounded: only report while the player is actually trying to sprint.
             if (!held) return;
+            if (c.Equipment.ComposedMovesetId != 0)
+            {
+                if (c.Action.ActionId != 0)
+                    Report(in ctx, in c, SimTransitionSubject.Sprint, SimTransitionOutcome.Rejected,
+                        SimTransitionReason.SprintInAction, c.Action.ActionId);
+                else if ((c.Action.Flags & (uint)ActionRuntimeFlags.SprintArmed) == 0)
+                    Report(in ctx, in c, SimTransitionSubject.Sprint, SimTransitionOutcome.Rejected,
+                        SimTransitionReason.SprintNotArmed);
+                else if (!stick)
+                    Report(in ctx, in c, SimTransitionSubject.Sprint, SimTransitionOutcome.Rejected,
+                        SimTransitionReason.NoMoveInput, hold, 0, MovementModeId.Sprint);
+                return;
+            }
+
             if (hold < t.SprintHoldTicks)
                 Report(in ctx, in c, SimTransitionSubject.Sprint, SimTransitionOutcome.Rejected,
                     SimTransitionReason.HoldTooShort, hold, t.SprintHoldTicks, MovementModeId.Sprint);

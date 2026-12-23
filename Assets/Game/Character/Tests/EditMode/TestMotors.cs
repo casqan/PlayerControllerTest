@@ -8,8 +8,13 @@ namespace Game.Character.Tests
     /// Trivial deterministic motor for scene-less tests: integrates velocity and clamps to an infinite ground plane at
     /// y = 0. Keeps no state between calls (everything comes from MotorState), per the ICharacterMotor contract.
     /// </summary>
-    public sealed class FlatGroundTestMotor : ICharacterMotor
+    public sealed class FlatGroundTestMotor : ICharacterMotor, ISimWorldQuery
     {
+        /// <summary>Optional cliff: ground exists only where x &lt; LedgeX (HasGround query only; the plane itself stays infinite).</summary>
+        public float? LedgeX;
+
+        public bool HasGround(Vector3 position, float maxDrop) => !LedgeX.HasValue || position.x < LedgeX.Value;
+
         public void Move(int entityId, ref MotorState state, Vector3 desiredVelocity, Quaternion desiredRotation, float dt, ref MotorHits hits)
         {
             bool wasGrounded = state.IsStableOnGround != 0;

@@ -243,8 +243,13 @@ namespace Game.Character.Sim
 
             a.PreviousActionId = ended;
             a.ActionId = 0;
-            a.ElapsedTicksFx = 0;
-            a.PrevElapsedTicksFx = 0;
+            // A completed action keeps its final (Prev, Elapsed) so the velocity phase (ActionMovement) can still play
+            // the last motion segment of this tick and then clears them; other ends discard the segment.
+            if (kind != ActionEndKind.Completed)
+            {
+                a.ElapsedTicksFx = 0;
+                a.PrevElapsedTicksFx = 0;
+            }
             a.LastFiredActionTick = 0;
         }
 

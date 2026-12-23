@@ -112,7 +112,9 @@ namespace Game.Character.Sim
             {
                 ref CharacterState c = ref world.CharacterAtSlot(slot);
                 if (c.Active == 0) continue;
-                VelocityComposer.Tick(ref c, in tuning, dt);
+                // Action overrides (weight, gravity scale, facing) and action motion, after the mode defaults of phase 7.
+                ActionMovement.Tick(ref c, ref world, inputs.Get(slot), in ctx, out Vector3 actionMotion);
+                VelocityComposer.Tick(ref c, in tuning, dt, actionMotion);
             }
         }
 

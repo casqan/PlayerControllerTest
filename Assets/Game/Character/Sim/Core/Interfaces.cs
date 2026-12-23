@@ -25,6 +25,17 @@ namespace Game.Character.Sim
             ref MotorHits hits);
     }
 
+    /// <summary>
+    /// Optional static-world queries a motor may offer (obtained as <c>ctx.Motor as ISimWorldQuery</c>; null means "no
+    /// query available", callers then treat ground as present). Deterministic, static geometry (and sim-owned kinematic
+    /// props) only, no callbacks, no state.
+    /// </summary>
+    public interface ISimWorldQuery
+    {
+        /// <summary>True if there is walkable ground within <paramref name="maxDrop"/> metres below <paramref name="position"/>.</summary>
+        bool HasGround(Vector3 position, float maxDrop);
+    }
+
     /// <summary>Source of per-tick input for one entity (Design/02): player, AI (server-only) or replay.</summary>
     public interface IInputSource
     {
