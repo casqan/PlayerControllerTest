@@ -111,6 +111,43 @@ namespace Game.Character.Sim
         /// ParamF0 = downward impact speed (m/s, &gt;= 0), Param1 = airborne ticks. No source action.
         /// </summary>
         Landed = 2,
+
+        // ---- Actions (M2, Design/04) ----
+
+        /// <summary>
+        /// An action started. EntityId = character, SourceActionId = new action, Position = character position,
+        /// Param0 = previous action id (0 = from locomotion), Param1 = <see cref="ActionStartKind"/>.
+        /// </summary>
+        ActionStarted = 3,
+
+        /// <summary>
+        /// An action ended without a follow-up action (back to locomotion). SourceActionId = ended action,
+        /// Param0 = <see cref="ActionEndKind"/>, Param1 = action tick reached.
+        /// </summary>
+        ActionEnded = 4,
+
+        /// <summary>An Event window's start tick was crossed. SourceActionId = action, WindowIndex = window index, Param0 = cue id.</summary>
+        ActionCue = 5,
+    }
+
+    /// <summary>How an action was reached (<see cref="SimEventType.ActionStarted"/> Param1).</summary>
+    public enum ActionStartKind : byte
+    {
+        /// <summary>From locomotion via the entry table.</summary>
+        Entry = 0,
+        /// <summary>A transition of the current action matched.</summary>
+        Transition = 1,
+        /// <summary>No transition of the current action matched; the entry table did (Decision #42).</summary>
+        Fallback = 2,
+    }
+
+    /// <summary>Why an action ended (<see cref="SimEventType.ActionEnded"/> Param0).</summary>
+    public enum ActionEndKind : byte
+    {
+        /// <summary>Reached its length.</summary>
+        Completed = 0,
+        /// <summary>Move input inside a Cancel window allowing Locomotion.</summary>
+        MoveCancel = 1,
     }
 
     /// <summary>

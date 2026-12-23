@@ -9,6 +9,10 @@ namespace Game.Character.Sim
         Jump = 2,
         JumpCut = 3,
         Sprint = 4,
+        /// <summary>Input buffer decision (M2, Design/04).</summary>
+        Buffer = 5,
+        /// <summary>Action / combo-graph decision (M2, Design/04, 05).</summary>
+        Action = 6,
     }
 
     public enum SimTransitionOutcome : byte
@@ -39,6 +43,39 @@ namespace Game.Character.Sim
         HoldTooShort = 31,     // A = hold ticks, B = required
         NoMoveInput = 32,
         DodgeReleased = 33,
+        SprintNotArmed = 34,   // moveset: Sprint needs a prior ArmsSprint action
+        SprintInAction = 35,   // moveset: Sprint not allowed during an action
+        // input buffer (Button = intent button)
+        Buffered = 50,              // A = IntentType, B = hold ticks
+        Replaced = 51,              // A = replaced intent's button bit index, B = IntentType
+        RejectedLowerTier = 52,     // A = new tier, B = buffered tier
+        DroppedNoBufferWindow = 53, // A = action tick (action = ActionId)
+        Expired = 54,               // A = ticks the intent lived (scaled)
+        // action / combo graph
+        AcceptedTransition = 60,    // A = transition index in the current action's list; ActionId -> TargetActionId
+        AcceptedFallback = 61,      // A = entry-table index (current action had no match)
+        AcceptedEntry = 62,         // A = entry-table index
+        NoCancelWindow = 63,        // A = CancelCategory of the intent, B = action tick
+        NoMatch = 64,               // A = number of transitions tried
+        SkippedRequirement = 65,    // A = transition index, B = ResourceKind, ValueA = has, ValueB = needs
+        SkippedCondition = 66,      // A = transition index, B = SkipCondition
+        MoveCancel = 67,            // A = action tick
+        Completed = 68,             // A = action tick
+        LedgeStop = 70,             // action motion zeroed: no ground ahead (A = action tick)
+        TargetContactStop = 71,     // action motion clamped at the target contact distance (A = target id)
+    }
+
+    /// <summary>Which condition of a button-matching transition failed (<see cref="SimTransitionReason.SkippedCondition"/> B).</summary>
+    public enum SkipCondition : byte
+    {
+        None = 0,
+        HoldTicks = 1,
+        Direction = 2,
+        Ground = 3,
+        Timing = 4,
+        Flags = 5,
+        Buttons = 6,
+        ComboMemory = 7,
     }
 
     /// <summary>
@@ -57,6 +94,15 @@ namespace Game.Character.Sim
         public MovementModeId To;
         public int A;
         public int B;
+        /// <summary>Action / Buffer subjects: the current action (0 = locomotion).</summary>
+        public int ActionId;
+        /// <summary>Action subject: the transition's target action.</summary>
+        public int TargetActionId;
+        /// <summary>Buffer / Action subjects: the intent's <see cref="InputButton"/> bit (0 = none).</summary>
+        public uint Button;
+        /// <summary>Numeric detail for requirement skips (has / needs).</summary>
+        public float ValueA;
+        public float ValueB;
 
         public static SimTransitionRecord Make(int tick, int entityId, SimTransitionSubject subject,
             SimTransitionOutcome outcome, SimTransitionReason reason, int a = 0, int b = 0,

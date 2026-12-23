@@ -158,14 +158,77 @@ namespace Game.Character.Sim
         }
     }
 
+    /// <summary>
+    /// Action-system tuning (Design/04, 03). Tier default allow-lists apply at action ticks not covered by an authored
+    /// Cancel window (authored windows replace the defaults for their range). Masks are <see cref="CancelCategory"/>.
+    /// </summary>
+    [Serializable]
+    [StructLayout(LayoutKind.Sequential)]
+    public struct ActionTuning
+    {
+        [Tooltip("Buffered intent lifetime in scaled action ticks when the action gives none (Design/04: default 12).")]
+        public ushort DefaultBufferExpiryTicks;
+        [HideInInspector] public ushort Reserved;
+
+        [Tooltip("Default Cancel allow-list (CancelCategory bits) per tier, used where no Cancel window is authored.")]
+        public ushort LocomotionTierDefault;
+        public ushort BasicTierDefault;
+        public ushort SkillTierDefault;
+        public ushort EvadeTierDefault;
+        public ushort UltimateTierDefault;
+        public ushort ForcedTierDefault;
+
+        [Tooltip("StopOnTargetContact: planar centre distance (m) at which a lunge stops.")]
+        public float TargetContactDistance;
+
+        [Tooltip("StopAtLedge: a drop deeper than this (m) below the next position counts as a ledge.")]
+        public float LedgeMaxDrop;
+
+        public static ActionTuning Default => new ActionTuning
+        {
+            DefaultBufferExpiryTicks = 12,
+            LocomotionTierDefault = (ushort)CancelCategory.AllInput,
+            BasicTierDefault = (ushort)CancelCategory.Evade,
+            SkillTierDefault = (ushort)CancelCategory.Evade,
+            EvadeTierDefault = (ushort)CancelCategory.None,
+            UltimateTierDefault = (ushort)CancelCategory.None,
+            ForcedTierDefault = (ushort)CancelCategory.None,
+            TargetContactDistance = 1.0f,
+            LedgeMaxDrop = 0.6f,
+        };
+
+        public ushort TierDefault(ActionTier tier)
+        {
+            switch (tier)
+            {
+                case ActionTier.Locomotion: return LocomotionTierDefault;
+                case ActionTier.Basic: return BasicTierDefault;
+                case ActionTier.Skill: return SkillTierDefault;
+                case ActionTier.Evade: return EvadeTierDefault;
+                case ActionTier.Ultimate: return UltimateTierDefault;
+                default: return ForcedTierDefault;
+            }
+        }
+
+        /// <summary>Null if valid, otherwise the first problem.</summary>
+        public string Validate()
+        {
+            if (DefaultBufferExpiryTicks == 0) return "ActionTuning.DefaultBufferExpiryTicks must be >= 1.";
+            if (Reserved != 0) return "ActionTuning.Reserved must be 0.";
+            if (TargetContactDistance < 0f || LedgeMaxDrop < 0f) return "ActionTuning distances must be >= 0.";
+            return null;
+        }
+    }
+
     /// <summary>Global sim tuning baked next to the definition tables. Blittable, padding-free, hashed raw.</summary>
     [StructLayout(LayoutKind.Sequential)]
     public struct SimTuning
     {
         public InputTuning Input;
         public MovementTuning Movement;
+        public ActionTuning Action;
 
         public static SimTuning Default => new SimTuning
-            { Input = InputTuning.Default, Movement = MovementTuning.Default };
+            { Input = InputTuning.Default, Movement = MovementTuning.Default, Action = ActionTuning.Default };
     }
 }

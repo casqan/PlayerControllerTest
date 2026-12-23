@@ -56,15 +56,22 @@ namespace Game.Character.Sim
             {
                 ref CharacterState c = ref world.CharacterAtSlot(slot);
                 if (c.Active == 0) continue;
-                // M2: build the IntentContext from the current action's transitions / the entry table (combo graph).
-                // Until then no Hold / Release transitions exist, so every press becomes a Press intent.
-                IntentContext context = IntentContext.None;
+                // IntentContext from the current action's transitions / the entry table (combo graph); None without a moveset.
+                IntentContext context = ActionInput.BuildContext(in c, ctx.Tables);
                 InputEdgeSystem.Tick(ref c, inputs.Get(slot), in context, in tuning);
             }
         }
 
         // 3. Buffer: accept / replace / expire intents (M2, Design/04).
-        private static void PhaseBuffer(ref WorldState world, in TickInputs inputs, in SimContext ctx) { }
+        private static void PhaseBuffer(ref WorldState world, in TickInputs inputs, in SimContext ctx)
+        {
+            for (int slot = 0; slot < CharacterArray.Capacity; slot++)
+            {
+                ref CharacterState c = ref world.CharacterAtSlot(slot);
+                if (c.Active == 0) continue;
+                BufferSystem.Tick(ref c, inputs.Get(slot), in ctx);
+            }
+        }
 
         // 4. Targeting: soft target, lock-on, switching (Design/09).
         private static void PhaseTargeting(ref WorldState world, in TickInputs inputs, in SimContext ctx) { }
@@ -76,8 +83,7 @@ namespace Game.Character.Sim
             {
                 ref CharacterState c = ref world.CharacterAtSlot(slot);
                 if (c.Active == 0) continue;
-                TimeScaleMath.Step(ref c.TimeScale);
-                // ActionSystem.Tick(...) — M2
+                ActionSystem.Tick(ref c, inputs.Get(slot), in ctx, ref world.Events);
             }
         }
 
@@ -106,7 +112,9 @@ namespace Game.Character.Sim
             {
                 ref CharacterState c = ref world.CharacterAtSlot(slot);
                 if (c.Active == 0) continue;
-                VelocityComposer.Tick(ref c, in tuning, dt);
+                // Action overrides (weight, gravity scale, facing) and action motion, after the mode defaults of phase 7.
+                ActionMovement.Tick(ref c, ref world, inputs.Get(slot), in ctx, out Vector3 actionMotion);
+                VelocityComposer.Tick(ref c, in tuning, dt, actionMotion);
             }
         }
 

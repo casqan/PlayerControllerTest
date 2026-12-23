@@ -11,12 +11,15 @@ namespace Game.Character.Sim
     /// </summary>
     public static class VelocityComposer
     {
-        public static void Tick(ref CharacterState c, in MovementTuning t, float dt)
+        public static void Tick(ref CharacterState c, in MovementTuning t, float dt) =>
+            Tick(ref c, in t, dt, Vector3.zero);
+
+        /// <summary><paramref name="actionMotion"/>: planar velocity from <see cref="ActionMovement"/> (already divided by the time scale).</summary>
+        public static void Tick(ref CharacterState c, in MovementTuning t, float dt, Vector3 actionMotion)
         {
             float scale = Fixed16.ToFloat(c.TimeScale.DeltaFx);
             ref MotorState m = ref c.Motor;
 
-            Vector3 actionMotion = Vector3.zero; // M2: action code curves / baked root motion
             Vector3 planar = c.Movement.LocomotionVelocity * c.Movement.LocomotionWeight + actionMotion + c.External.Planar;
             planar.y = 0f;
             m.PlanarVelocity = planar;

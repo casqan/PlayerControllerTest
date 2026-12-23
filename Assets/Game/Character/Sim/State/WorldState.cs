@@ -94,6 +94,8 @@ namespace Game.Character.Sim
         public Quaternion Rotation;
         public byte Team;
         public byte MassClass;
+        /// <summary>Stable id of the character's moveset (0 = none). Written to Equipment.ComposedMovesetId.</summary>
+        public int MovesetId;
     }
 
     /// <summary>Accessors and structural operations on <see cref="WorldState"/>. Stateless.</summary>
@@ -169,6 +171,7 @@ namespace Game.Character.Sim
                 c.Active = 1;
                 c.Team = spawn.Team;
                 c.MassClass = spawn.MassClass;
+                c.Equipment.ComposedMovesetId = (uint)spawn.MovesetId;
                 c.Motor.Position = spawn.Position;
                 c.Motor.Rotation = rot;
                 c.Motor.PreviousPosition = spawn.Position;

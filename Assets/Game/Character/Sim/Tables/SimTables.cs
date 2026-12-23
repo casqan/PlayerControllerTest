@@ -27,13 +27,14 @@ namespace Game.Character.Sim
     public sealed class SimTables
     {
         /// <summary>Bump when the hashing scheme or table semantics change, so old and new builds never match.</summary>
-        public const ulong FormatVersion = 1;
+        public const ulong FormatVersion = 2; // 2: pools + ActionTuning (M2)
 
         public static readonly SimTables Empty = new SimTables(Array.Empty<DefinitionEntry>(), Array.Empty<IBakedTable>());
 
         private readonly int[] _ids;
         private readonly DefinitionKind[] _kinds;
         private readonly IBakedTable[] _tablesByKind = new IBakedTable[DefinitionKinds.Count];
+        private readonly IBakedPool[] _poolsByKind = new IBakedPool[PoolKinds.Count];
         private readonly SimTuning _tuning;
 
         /// <summary>
@@ -48,11 +49,30 @@ namespace Game.Character.Sim
         /// <inheritdoc cref="SimTables(IReadOnlyList{DefinitionEntry}, IReadOnlyList{IBakedTable})"/>
         /// <param name="tuning">Global tuning (hashed into <see cref="ContentHash"/>). Also throws if it is invalid.</param>
         public SimTables(IReadOnlyList<DefinitionEntry> definitions, IReadOnlyList<IBakedTable> tables, SimTuning tuning)
+            : this(definitions, tables, tuning, Array.Empty<IBakedPool>())
+        {
+        }
+
+        /// <inheritdoc cref="SimTables(IReadOnlyList{DefinitionEntry}, IReadOnlyList{IBakedTable})"/>
+        /// <param name="tuning">Global tuning (hashed into <see cref="ContentHash"/>). Also throws if it is invalid.</param>
+        /// <param name="pools">Variable-length data referenced by table rows. Also throws if a row's slice or reference is
+        /// invalid (see <see cref="ActionData.Validate"/>).</param>
+        public SimTables(IReadOnlyList<DefinitionEntry> definitions, IReadOnlyList<IBakedTable> tables, SimTuning tuning,
+            IReadOnlyList<IBakedPool> pools)
         {
             if (tuning.Input.DefaultHoldThresholdTicks == 0)
                 throw new ArgumentException("InputTuning.DefaultHoldThresholdTicks must be >= 1.");
             string movementError = tuning.Movement.Validate();
             if (movementError != null) throw new ArgumentException(movementError);
+            string actionError = tuning.Action.Validate();
+            if (actionError != null) throw new ArgumentException(actionError);
+            if (pools == null) throw new ArgumentNullException(nameof(pools));
+            for (int p = 0; p < pools.Count; p++)
+            {
+                IBakedPool pool = pools[p] ?? throw new ArgumentException($"pools[{p}] is null.");
+                if (_poolsByKind[(int)pool.Kind] != null) throw new ArgumentException($"Two pools of kind {pool.Kind}.");
+                _poolsByKind[(int)pool.Kind] = pool;
+            }
             _tuning = tuning;
             if (definitions == null) throw new ArgumentNullException(nameof(definitions));
             if (tables == null) throw new ArgumentNullException(nameof(tables));
@@ -88,6 +108,8 @@ namespace Game.Character.Sim
                 _tablesByKind[(int)table.Kind] = table;
             }
 
+            string dataError = ActionData.Validate(this);
+            if (dataError != null) throw new ArgumentException(dataError);
             ContentHash = ComputeContentHash();
         }
 
@@ -138,7 +160,22 @@ namespace Game.Character.Sim
             for (int k = 0; k < _tablesByKind.Length; k++)
                 if (_tablesByKind[k] != null)
                     h = _tablesByKind[k].ComputeHash(h);
+            for (int k = 0; k < _poolsByKind.Length; k++)
+                if (_poolsByKind[k] != null)
+                    h = _poolsByKind[k].ComputeHash(h);
             return h;
+        }
+
+        /// <summary>Untyped pool of <paramref name="kind"/>, or null if none was baked.</summary>
+        public IBakedPool GetPool(PoolKind kind) => _poolsByKind[(int)kind];
+
+        /// <summary>Typed pool of <paramref name="kind"/>, or null if absent. Throws if the element type differs.</summary>
+        public BakedPool<T> Pool<T>(PoolKind kind) where T : unmanaged
+        {
+            IBakedPool p = _poolsByKind[(int)kind];
+            if (p == null) return null;
+            return p as BakedPool<T> ??
+                   throw new InvalidCastException($"{kind} pool has elements of {p.ElementType.Name}, not {typeof(T).Name}.");
         }
 
         private struct RegistryRow

@@ -26,7 +26,7 @@ namespace Game.Character.Motor.KCC
     /// </para>
     /// Requires play mode (KCC's MonoBehaviour Awake/OnEnable must run).
     /// </summary>
-    public sealed class KccCharacterMotor : ICharacterMotor, IDisposable
+    public sealed class KccCharacterMotor : ICharacterMotor, ISimWorldQuery, IDisposable
     {
         private readonly KccMotorConfig _config;
         private readonly int _collidableMask;
@@ -87,6 +87,18 @@ namespace Game.Character.Motor.KCC
         public void UnregisterMover(int propId)
         {
             if (propId > 0 && propId < _movers.Length) _movers[propId] = null;
+        }
+
+        // ---------------- ISimWorldQuery ----------------
+
+        private const float GroundProbeLift = 0.1f;
+
+        /// <summary>Ray down from slightly above <paramref name="position"/> against static geometry / sim props (triggers ignored).</summary>
+        public bool HasGround(Vector3 position, float maxDrop)
+        {
+            Vector3 origin = position + Vector3.up * GroundProbeLift;
+            return Physics.Raycast(origin, Vector3.down, GroundProbeLift + Mathf.Max(0f, maxDrop), _collidableMask,
+                QueryTriggerInteraction.Ignore);
         }
 
         // ---------------- ICharacterMotor ----------------

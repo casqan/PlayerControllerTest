@@ -77,6 +77,17 @@ namespace Game.Character.Sim
         public bool CanEnter(in CharacterState s, in TickInput input, in SimContext ctx)
         {
             ref readonly MovementTuning t = ref ctx.Tables.Tuning.Movement;
+            if (s.Equipment.ComposedMovesetId != 0)
+            {
+                // With a moveset, Sprint = hold Dodge after an ArmsSprint action (armed), never during an action.
+                // Once sprinting it continues while Dodge stays held with stick input (as M1).
+                return MovementModes.IsGroundMode(s.Movement.ModeId)
+                       && s.Action.ActionId == 0
+                       && s.InputEdges.IsHeld(InputButton.Dodge)
+                       && (s.Action.Flags & (uint)ActionRuntimeFlags.SprintArmed) != 0
+                       && Locomotion.ReadStick(in input, in t, out _, out _);
+            }
+
             return MovementModes.IsGroundMode(s.Movement.ModeId)
                    && s.InputEdges.IsHeld(InputButton.Dodge)
                    && s.InputEdges.GetHoldTicks(InputButton.Dodge) >= t.SprintHoldTicks

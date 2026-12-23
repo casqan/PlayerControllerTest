@@ -1,3 +1,4 @@
+using System;
 using System.Text;
 using Game.Character.Sim;
 using UnityEngine;
@@ -27,6 +28,7 @@ namespace Game.Character.DebugTools
         private readonly TransitionLog _log = new TransitionLog();
         private readonly StringBuilder _sb = new StringBuilder(2048);
         private ISimDebugSource _source;
+        private int runnerTick;
         private SimRunner _installedOn;
         private GUIStyle _style;
         private Vector2 _scroll;
@@ -168,7 +170,8 @@ namespace Game.Character.DebugTools
                 ref CharacterState c = ref w.CharacterAtSlot(slot);
                 if (c.Active == 0) continue;
                 shown++;
-                AppendCharacter(sb, ref c);
+                runnerTick = w.Tick;
+                AppendCharacter(sb, ref c, runner.Tables);
             }
 
             // Transition log.
@@ -179,13 +182,13 @@ namespace Game.Character.DebugTools
                 ref readonly TransitionLog.Entry entry = ref _log.Recent(i);
                 bool rejected = entry.Record.Outcome == SimTransitionOutcome.Rejected;
                 if (rejected) sb.Append("<color=orange>");
-                sb.Append(TransitionLog.Format(in entry));
+                sb.Append(TransitionLog.Format(in entry, Name));
                 if (rejected) sb.Append("</color>");
                 sb.Append('\n');
             }
         }
 
-        private static void AppendCharacter(StringBuilder sb, ref CharacterState c)
+        private void AppendCharacter(StringBuilder sb, ref CharacterState c, SimTables tables)
         {
             ref MotorState m = ref c.Motor;
             Vector3 planar = m.PlanarVelocity;
@@ -217,6 +220,67 @@ namespace Game.Character.DebugTools
             int dodgeHold = ie.GetHoldTicks(InputButton.Dodge);
             if (dodgeHold > 0) sb.Append("  Dodge held ").Append(dodgeHold);
             sb.Append('\n');
+            AppendAction(sb, ref c, tables);
+        }
+
+        private string Name(int id) => _source?.DescribeDefinition(id);
+
+        private string ActionLabel(int id) => id == 0 ? "none" : Name(id) is string n && n.Length > 0 ? $"{n} (#{id})" : $"#{id}";
+
+        private void AppendAction(StringBuilder sb, ref CharacterState c, SimTables tables)
+        {
+            ref ActionState a = ref c.Action;
+            string moveset = c.Equipment.ComposedMovesetId == 0 ? "none" : ActionLabel((int)c.Equipment.ComposedMovesetId);
+            sb.Append("  <b>action</b> ").Append(ActionLabel(a.ActionId)).Append("  moveset ").Append(moveset);
+            ActionRow row = default;
+            bool have = a.ActionId != 0 && tables.TryGetAction(a.ActionId, out row);
+            if (have)
+            {
+                int cur = a.ElapsedTicksFx >> 16;
+                sb.Append("  tick ").Append(cur).Append('/').Append(row.LengthTicks)
+                    .Append(" (").Append(Fixed16.ToFloat(a.ElapsedTicksFx).ToString("0.0")).Append(")  tier ").Append(row.Tier)
+                    .Append("  prev ").Append(ActionLabel(a.PreviousActionId)).Append('\n');
+                ReadOnlySpan<ActionWindowRow> windows = tables.Windows(in row);
+                ActionSystem.CrossedRange(in a, out int lo, out int hi);
+                sb.Append("    windows: ");
+                bool any = false;
+                for (int i = 0; i < windows.Length; i++)
+                {
+                    if (!windows[i].Overlaps(lo, hi)) continue;
+                    if (any) sb.Append(", ");
+                    any = true;
+                    sb.Append(windows[i].Type);
+                    if (windows[i].Type == ActionWindowType.Cancel) sb.Append('[').Append(Categories(windows[i].Mask)).Append(']');
+                }
+                if (!any) sb.Append('-');
+                ushort allowed = ActionSystem.AllowedCancelMask(in c, in row, windows, in tables.Tuning.Action, lo, hi);
+                sb.Append("\n    cancel allows: ").Append(Categories(allowed));
+            }
+            else sb.Append("  (locomotion: all input allowed)");
+            sb.Append('\n');
+            ref BufferState b = ref c.Buffer;
+            if (b.HasIntent)
+            {
+                sb.Append("    <color=yellow>buffered</color> ").Append((InputButton)(1u << b.Button)).Append(' ').Append(b.Intent)
+                    .Append("  remaining ").Append(Fixed16.ToFloat(b.ExpiryRemainingFx).ToString("0.0")).Append(" ticks  age ")
+                    .Append(Mathf.Max(0, runnerTick - b.CreatedTick)).Append('\n');
+            }
+            else sb.Append("    buffered -\n");
+
+        }
+
+        private static string Categories(int mask)
+        {
+            if (mask == 0) return "none";
+            if ((mask & (int)CancelCategory.AllInput) == (int)CancelCategory.AllInput) return "all";
+            var s = new StringBuilder();
+            for (int bit = 0; bit < 16; bit++)
+            {
+                if ((mask & (1 << bit)) == 0) continue;
+                if (s.Length > 0) s.Append('|');
+                s.Append((CancelCategory)(1 << bit));
+            }
+            return s.ToString();
         }
 
         private static void AppendIntents(StringBuilder sb, string label, uint mask)

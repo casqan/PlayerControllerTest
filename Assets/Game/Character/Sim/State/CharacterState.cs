@@ -98,7 +98,24 @@ namespace Game.Character.Sim
         /// <summary>Remaining combo-memory time, scaled action ticks 16.16.</summary>
         public int ComboMemoryExpiryFx;
         public int PreviousActionId;
+        /// <summary><see cref="ActionRuntimeFlags"/>.</summary>
         public uint Flags;
+        /// <summary>Yaw (degrees, world) of the action's motion frame; also the facing during the action. Set at start,
+        /// turned by Tracking windows and motion yaw.</summary>
+        public float MotionYaw;
+        /// <summary>Elapsed (16.16) at the end of the previous tick; the motion phase samples between this and ElapsedTicksFx.</summary>
+        public int PrevElapsedTicksFx;
+    }
+
+    /// <summary>Runtime bits of <see cref="ActionState.Flags"/> (M2).</summary>
+    [Flags]
+    public enum ActionRuntimeFlags : uint
+    {
+        None = 0,
+        /// <summary>Set by an action with <see cref="ActionFlags.StartsJump"/>; consumed by the movement phase this tick.</summary>
+        JumpRequested = 1u << 0,
+        /// <summary>Sprint may start while Dodge stays held (after an ArmsSprint action); cleared on Dodge release.</summary>
+        SprintArmed = 1u << 1,
     }
 
     /// <summary>Single-slot input buffer (Design/04).</summary>
@@ -111,7 +128,8 @@ namespace Game.Character.Sim
         public sbyte MoveX;
         public sbyte MoveY;
         public ushort CameraYaw;
-        public ushort Reserved;
+        /// <summary>World ticks the button had been held when the intent was created (Hold intents: &gt;= threshold).</summary>
+        public ushort HoldTicks;
         /// <summary>World tick the intent was created.</summary>
         public int CreatedTick;
         /// <summary>Remaining lifetime in scaled action ticks, 16.16 (default 12 ticks).</summary>

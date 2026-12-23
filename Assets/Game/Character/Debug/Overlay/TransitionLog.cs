@@ -1,3 +1,4 @@
+using System;
 using Game.Character.Sim;
 
 namespace Game.Character.DebugTools
@@ -46,14 +47,19 @@ namespace Game.Character.DebugTools
                 int idx = (_head - 1 - age + Capacity * 2) % Capacity;
                 ref Entry e = ref _ring[idx];
                 if (e.Record.EntityId != r.EntityId) continue;
+                bool actionLike = r.Subject == SimTransitionSubject.Buffer || r.Subject == SimTransitionSubject.Action;
                 if (e.Record.Subject == r.Subject && e.Record.Outcome == r.Outcome && e.Record.Reason == r.Reason &&
-                    e.Record.To == r.To && r.Tick - e.Record.Tick <= 1)
+                    e.Record.To == r.To && r.Tick - e.Record.Tick <= 1 &&
+                    (!actionLike || (e.Record.TargetActionId == r.TargetActionId && e.Record.Button == r.Button &&
+                                     e.Record.ActionId == r.ActionId && e.Record.A == r.A)))
                 {
                     e.Record = r;
                     e.Repeats++;
                     return;
                 }
-                break; // only the newest entry of this entity may merge
+                // Movement lines: only the newest entry of this entity may merge. Buffer / action lines interleave
+                // (NoMatch, Skipped ... every tick), so they keep scanning.
+                if (!actionLike) break;
             }
 
             _ring[_head] = new Entry { Record = r, FirstTick = r.Tick, Repeats = 1 };
@@ -62,15 +68,25 @@ namespace Game.Character.DebugTools
         }
 
         /// <summary>One line, e.g. "t 812 e1 Sprint rejected: Dodge held 12 &lt; 20 (x12)". Allocates (UI only).</summary>
-        public static string Format(in Entry e)
+        public static string Format(in Entry e, Func<int, string> names = null)
         {
             SimTransitionRecord r = e.Record;
-            string what = Describe(in r);
+            string what = Describe(in r, names);
             string repeat = e.Repeats > 1 ? $" (x{e.Repeats}, since t{e.FirstTick})" : "";
             return $"t{r.Tick,6} e{r.EntityId} {what}{repeat}";
         }
 
-        public static string Describe(in SimTransitionRecord r)
+        private static string ButtonName(uint bit) => ((InputButton)bit).ToString();
+
+        /// <summary>"Sword_Light_1 (#12)" when <paramref name="names"/> resolves the id, else "action 12".</summary>
+        private static string Act(int id, Func<int, string> names)
+        {
+            if (id == 0) return "none";
+            string n = names?.Invoke(id);
+            return string.IsNullOrEmpty(n) ? $"action {id}" : $"{n} (#{id})";
+        }
+
+        public static string Describe(in SimTransitionRecord r, Func<int, string> names = null)
         {
             string outcome = r.Outcome == SimTransitionOutcome.Accepted ? "accepted" : "REJECTED";
             switch (r.Reason)
@@ -92,6 +108,32 @@ namespace Game.Character.DebugTools
                         ? $"{r.From} -> {r.To}: no move input"
                         : $"Sprint {outcome}: no move input";
                 case SimTransitionReason.DodgeReleased: return $"{r.From} -> {r.To}: Dodge released";
+                case SimTransitionReason.Buffered:
+                    return $"Buffered: {ButtonName(r.Button)} {(IntentType)r.A}" + (r.B > 0 ? $" (held {r.B})" : "");
+                case SimTransitionReason.Replaced: return $"Replaced buffered intent with {ButtonName(r.Button)} {(IntentType)r.B}";
+                case SimTransitionReason.RejectedLowerTier:
+                    return $"Rejected: {ButtonName(r.Button)} tier {r.A} < buffered tier {r.B}";
+                case SimTransitionReason.DroppedNoBufferWindow:
+                    return $"Dropped: {ButtonName(r.Button)} outside an InputBuffer window of {Act(r.ActionId, names)} at tick {r.A}";
+                case SimTransitionReason.Expired: return $"Expired: {ButtonName(r.Button)} after {r.A} ticks";
+                case SimTransitionReason.AcceptedTransition:
+                    return $"Accepted: #{r.A} {Act(r.ActionId, names)} -> {Act(r.TargetActionId, names)} ({ButtonName(r.Button)} at tick {r.B})";
+                case SimTransitionReason.AcceptedFallback: return $"Fallback: entry #{r.A} -> {Act(r.TargetActionId, names)}";
+                case SimTransitionReason.AcceptedEntry: return $"Entry: #{r.A} -> {Act(r.TargetActionId, names)}";
+                case SimTransitionReason.NoCancelWindow:
+                    return $"Rejected: no cancel window for {(CancelCategory)r.A} at tick {r.B}";
+                case SimTransitionReason.NoMatch:
+                    return $"No match for {ButtonName(r.Button)} in {Act(r.ActionId, names)} ({r.A} transitions tried), stays buffered";
+                case SimTransitionReason.SkippedRequirement:
+                    return $"Skipped: #{r.A} -> {Act(r.TargetActionId, names)} requires {(ResourceKind)r.B} {r.ValueB:0.#} (has {r.ValueA:0.#})";
+                case SimTransitionReason.SkippedCondition:
+                    return $"Skipped: #{r.A} -> {Act(r.TargetActionId, names)}: {(SkipCondition)r.B} condition failed";
+                case SimTransitionReason.MoveCancel: return $"{Act(r.ActionId, names)} ended: move cancel at tick {r.A}";
+                case SimTransitionReason.Completed: return $"{Act(r.ActionId, names)} ended: completed at tick {r.A}";
+                case SimTransitionReason.SprintNotArmed: return $"Sprint {outcome}: not armed (needs a dodge first)";
+                case SimTransitionReason.SprintInAction: return $"Sprint {outcome}: {Act(r.ActionId, names)} running";
+                case SimTransitionReason.LedgeStop: return $"Action {r.ActionId} motion stopped at ledge (tick {r.A})";
+                case SimTransitionReason.TargetContactStop: return $"Action {r.ActionId} motion stopped at contact with {r.A}";
                 default: return $"{r.Subject} {outcome}: {r.Reason} ({r.A}, {r.B})";
             }
         }

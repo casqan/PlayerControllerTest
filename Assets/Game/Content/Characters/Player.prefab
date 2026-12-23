@@ -48,6 +48,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   animator: {fileID: 8266736494051558506}
   speedDampTime: 0.08
+  locomotionClips: {fileID: 11400000, guid: 071654c85de0e4b83a155e71055e6f96, type: 2}
 --- !u!1 &5964361224749385062
 GameObject:
   m_ObjectHideFlags: 0

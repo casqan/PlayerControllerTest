@@ -27,8 +27,13 @@ namespace Game.Character.Presentation
         [Tooltip("Damping time (s) of the Speed parameter (cosmetic smoothing of the blend).")]
         [SerializeField] private float speedDampTime = 0.08f;
 
+        [Tooltip("Locomotion clips for the runtime PlayableGraph. When unset, the legacy Animator Controller path is used.")]
+        [SerializeField] private LocomotionClipSet locomotionClips;
+
         private int _entityId;
         private bool _wasGrounded = true;
+        private CharacterAnimationGraph _graph;
+        private IActionClipProvider _clipProvider;
 
         public int EntityId => _entityId;
         public Animator Animator => animator;
@@ -37,7 +42,43 @@ namespace Game.Character.Presentation
         {
             if (animator == null) animator = GetComponentInChildren<Animator>();
             if (animator != null) animator.applyRootMotion = false; // motion comes from the sim (hard rule 6)
+            EnsureGraph();
         }
+
+        private void OnDisable() => DisposeGraph();
+        private void OnDestroy() => DisposeGraph();
+        private void OnEnable() => EnsureGraph();
+
+        private void EnsureGraph()
+        {
+            if (_graph != null || locomotionClips == null || animator == null) return;
+            // The graph owns the Animator's output; a leftover legacy controller must not compete with it.
+            animator.runtimeAnimatorController = null;
+            _graph = new CharacterAnimationGraph(animator, locomotionClips);
+        }
+
+        private void DisposeGraph()
+        {
+            _graph?.Dispose();
+            _graph = null;
+        }
+
+        /// <summary>Runtime graph (null while using the legacy Animator Controller path).</summary>
+        public CharacterAnimationGraph Graph => _graph;
+
+        /// <summary>Set the locomotion clips and (re)build the graph.</summary>
+        public void SetLocomotionClips(LocomotionClipSet set)
+        {
+            DisposeGraph();
+            locomotionClips = set;
+            EnsureGraph();
+        }
+
+        /// <summary>Source of action clips by action id (content layer implements it).</summary>
+        public void SetClipProvider(IActionClipProvider provider) => _clipProvider = provider;
+
+        /// <summary>The sim rolled back and replayed; check for a mispredicted action on the next frame (Design/13).</summary>
+        public void NotifyReplayed() => _graph?.NotifyReplayed();
 
         public void Bind(int entityId)
         {
@@ -56,6 +97,23 @@ namespace Game.Character.Presentation
             Quaternion rot = Quaternion.Slerp(c.Motor.PreviousRotation, c.Motor.Rotation, alpha);
             transform.SetPositionAndRotation(pos, rot);
 
+            if (_graph != null)
+            {
+                Vector3 bv = c.Motor.BaseVelocity;
+                _graph.Update(new AnimationFrame
+                {
+                    PlanarSpeed = new Vector2(bv.x, bv.z).magnitude,
+                    VerticalVelocity = c.Motor.VerticalVelocity,
+                    Grounded = c.Movement.ModeId != MovementModeId.Airborne,
+                    ActionId = c.Action.ActionId,
+                    ActionStartTick = c.Action.StartWorldTick,
+                    // Matches the render interpolation of position: the rendered pose lies (1 - alpha) of a tick behind the sim.
+                    ActionElapsedTicks = Mathf.Max(0f, c.Action.ElapsedTicksFx - (1f - alpha) * c.TimeScale.DeltaFx) / Fixed16.One,
+                    DeltaTime = deltaTime,
+                }, _clipProvider);
+                return;
+            }
+
             if (animator == null || animator.runtimeAnimatorController == null) return;
             Vector3 v = c.Motor.BaseVelocity;
             float planarSpeed = new Vector2(v.x, v.z).magnitude;
@@ -71,7 +129,7 @@ namespace Game.Character.Presentation
 
         public void OnSimEvent(in SimEvent e)
         {
-            if (e.EntityId != _entityId || animator == null) return;
+            if (e.EntityId != _entityId || animator == null || _graph != null) return;
             switch (e.Type)
             {
                 case SimEventType.Jumped:
@@ -87,7 +145,7 @@ namespace Game.Character.Presentation
 
         public void OnSimEventCancelled(in SimEvent e)
         {
-            if (e.EntityId != _entityId || animator == null) return;
+            if (e.EntityId != _entityId || animator == null || _graph != null) return;
             if (e.Type == SimEventType.Jumped) animator.ResetTrigger(JumpTrigger);
             else if (e.Type == SimEventType.Landed) animator.ResetTrigger(LandTrigger);
         }
