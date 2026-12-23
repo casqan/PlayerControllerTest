@@ -73,6 +73,20 @@ namespace Game.Character.Tests
         }
 
         [Test]
+        public void ActionWithoutClip_KeepsActionLayerWeightZero()
+        {
+            _table.Entries.Add(new ActionClipTable.Entry { ActionId = 12, Clip = null, Speed = 1f, BlendInTicks = 4 });
+            _graph.Update(Frame(0, 0, 0f), _table);
+            for (int i = 0; i < 3; i++)
+            {
+                _graph.Update(Frame(12, 100, i), _table); // clipless action (Jump), and an id absent from the table
+                Assert.AreEqual(0f, _graph.ActionLayerWeight, 1e-4f);
+            }
+            _graph.Update(Frame(99, 200, 0f), _table);
+            Assert.AreEqual(0f, _graph.ActionLayerWeight, 1e-4f);
+        }
+
+        [Test]
         public void ClipTimeFollowsElapsedTicksTimesSpeed()
         {
             _graph.Update(Frame(10, 100, 0f), _table);

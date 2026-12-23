@@ -62,7 +62,7 @@ MonoBehaviour:
     allowMask: 63
     value: 0
     param: 0
-  clip: {fileID: 3094330708855449807, guid: b1844fbe628f5bf4ab29e6c68912a708, type: 3}
-  clipSpeed: 1.6
+  clip: {fileID: 0}
+  clipSpeed: 1
   blendInTicks: 4
   loopClip: 0

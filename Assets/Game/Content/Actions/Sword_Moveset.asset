@@ -31,7 +31,7 @@ MonoBehaviour:
     intent: 1
     holdTicks: 0
     direction: 0
-    ground: 0
+    ground: 1
     timingStart: -1
     timingEnd: -1
     requiredFlags: 1
@@ -46,7 +46,7 @@ MonoBehaviour:
     intent: 1
     holdTicks: 0
     direction: 0
-    ground: 0
+    ground: 1
     timingStart: -1
     timingEnd: -1
     requiredFlags: 0
@@ -61,7 +61,7 @@ MonoBehaviour:
     intent: 3
     holdTicks: 20
     direction: 0
-    ground: 0
+    ground: 1
     timingStart: -1
     timingEnd: -1
     requiredFlags: 0
@@ -76,7 +76,7 @@ MonoBehaviour:
     intent: 1
     holdTicks: 0
     direction: 0
-    ground: 0
+    ground: 1
     timingStart: -1
     timingEnd: -1
     requiredFlags: 0
@@ -91,7 +91,7 @@ MonoBehaviour:
     intent: 1
     holdTicks: 0
     direction: 1
-    ground: 0
+    ground: 1
     timingStart: -1
     timingEnd: -1
     requiredFlags: 0
@@ -106,7 +106,7 @@ MonoBehaviour:
     intent: 1
     holdTicks: 0
     direction: 0
-    ground: 0
+    ground: 1
     timingStart: -1
     timingEnd: -1
     requiredFlags: 0
@@ -121,7 +121,7 @@ MonoBehaviour:
     intent: 1
     holdTicks: 0
     direction: 0
-    ground: 0
+    ground: 1
     timingStart: -1
     timingEnd: -1
     requiredFlags: 0

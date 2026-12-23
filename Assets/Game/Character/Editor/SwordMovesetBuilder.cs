@@ -154,13 +154,15 @@ namespace Game.Character.Editor
             d.motionKind = ActionMotionKind.None;
             d.windows.Add(new ActionWindowAuthoring(ActionWindowType.Cancel, 0, 1, CancelCategoryMask.Locomotion |
                 CancelCategoryMask.Jump | Basic | CancelCategoryMask.Skill | Evade | CancelCategoryMask.Ultimate));
-            SetClip(d, Anim + "Movement/Jump/HumanM@Jump01 - Begin.fbx");
+            // No clip: the locomotion layer's jumpRise/fall already covers the pose.
+            SetClip(d, null);
             Save(d, a, "Jump");
         }
 
         static void SetClip(ActionDefinition d, string fbxPath)
         {
             AnimationClip clip = null;
+            if (fbxPath != null)
             foreach (Object o in AssetDatabase.LoadAllAssetsAtPath(fbxPath))
                 if (o is AnimationClip c && !c.name.StartsWith("__preview__")) { clip = c; break; }
             var so = new SerializedObject(d);
@@ -182,8 +184,8 @@ namespace Game.Character.Editor
         // ---------------------------------------------------------------- moveset
 
         static TransitionAuthoring T(ActionDefinition target, AuthoringButton b, IntentType intent = IntentType.Press,
-            int hold = 0, TransitionDirection dir = TransitionDirection.Any, CharacterFlagMask req = CharacterFlagMask.None) =>
-            new TransitionAuthoring { target = target, button = b, intent = intent, holdTicks = hold, direction = dir, requiredFlags = req };
+            int hold = 0, TransitionDirection dir = TransitionDirection.Any, CharacterFlagMask req = CharacterFlagMask.None, GroundCondition ground = GroundCondition.Any) =>
+            new TransitionAuthoring { target = target, button = b, intent = intent, holdTicks = hold, direction = dir, requiredFlags = req, ground = ground };
 
         static MovesetDefinition BuildMoveset(Dictionary<string, ActionDefinition> a)
         {
@@ -200,15 +202,16 @@ namespace Game.Character.Editor
             foreach (string n in order) m.actions.Add(a[n]);
 
             const AuthoringButton L = AuthoringButton.LightAttack, H = AuthoringButton.HeavyAttack;
+            const GroundCondition G = GroundCondition.Grounded;
             m.entryTransitions = new List<TransitionAuthoring>
             {
-                T(a["Sword_Dash_Attack"], L, req: CharacterFlagMask.Sprinting),
-                T(a["Sword_Light_1"], L),
-                T(a["Sword_Charge_Slash"], H, IntentType.Hold, 20),
-                T(a["Sword_Heavy_1"], H),
-                T(a["Backstep"], AuthoringButton.Dodge, dir: TransitionDirection.Neutral),
-                T(a["Ground_Dodge"], AuthoringButton.Dodge),
-                T(a["Jump"], AuthoringButton.Jump),
+                T(a["Sword_Dash_Attack"], L, req: CharacterFlagMask.Sprinting, ground: G),
+                T(a["Sword_Light_1"], L, ground: G),
+                T(a["Sword_Charge_Slash"], H, IntentType.Hold, 20, ground: G),
+                T(a["Sword_Heavy_1"], H, ground: G),
+                T(a["Backstep"], AuthoringButton.Dodge, dir: TransitionDirection.Neutral, ground: G),
+                T(a["Ground_Dodge"], AuthoringButton.Dodge, ground: G),
+                T(a["Jump"], AuthoringButton.Jump, ground: G),
             };
 
             m.actionTransitions = new List<ActionTransitions>();
