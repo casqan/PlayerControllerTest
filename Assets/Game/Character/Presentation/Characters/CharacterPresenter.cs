@@ -105,7 +105,8 @@ namespace Game.Character.Presentation
                     Grounded = c.Movement.ModeId != MovementModeId.Airborne,
                     ActionId = c.Action.ActionId,
                     ActionStartTick = c.Action.StartWorldTick,
-                    ActionElapsedTicks = (c.Action.ElapsedTicksFx + alpha * c.TimeScale.DeltaFx) / Fixed16.One,
+                    // Matches the render interpolation of position: the rendered pose lies (1 - alpha) of a tick behind the sim.
+                    ActionElapsedTicks = Mathf.Max(0f, c.Action.ElapsedTicksFx - (1f - alpha) * c.TimeScale.DeltaFx) / Fixed16.One,
                     DeltaTime = deltaTime,
                 }, _clipProvider);
                 return;

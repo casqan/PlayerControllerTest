@@ -135,7 +135,8 @@ namespace Game.Character.Tests.PlayMode
             Assert.IsTrue(end.Motor.IsGrounded, "grounded at the end");
             Assert.AreEqual(MovementModeId.Grounded, end.Movement.ModeId);
             Assert.Less(end.Motor.BaseVelocity.magnitude, 0.05f, "stopped after the stick was released");
-            Assert.IsTrue(animatorLeftGround, "animator saw the airborne state");
+            // The Playables graph (LocomotionClipSet on the prefab) drives the pose; Animator parameters only exist on the controller path.
+            if (presenter.Graph == null) Assert.IsTrue(animatorLeftGround, "animator saw the airborne state");
 
             // 3) Rollback hook used by torture mode: replay the last 8 ticks and get the same state.
             ulong before = runner.Runner.Hash();

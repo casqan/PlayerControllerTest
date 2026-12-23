@@ -13,6 +13,54 @@ MonoBehaviour:
   m_Name: DefinitionRegistry
   m_EditorClassIdentifier: 
   _data:
-    _nextId: 1
-    _entries: []
+    _nextId: 13
+    _entries:
+    - Guid: 28cc0e20d6c3241989e2e784ea3ced63
+      Id: 1
+      Kind: 1
+      Asset: {fileID: 11400000, guid: 28cc0e20d6c3241989e2e784ea3ced63, type: 2}
+    - Guid: 49e0a72cfe551447f8afc7a491edeb16
+      Id: 2
+      Kind: 1
+      Asset: {fileID: 11400000, guid: 49e0a72cfe551447f8afc7a491edeb16, type: 2}
+    - Guid: 5c20e66031f634a0a987d67f5adcd908
+      Id: 3
+      Kind: 1
+      Asset: {fileID: 11400000, guid: 5c20e66031f634a0a987d67f5adcd908, type: 2}
+    - Guid: 5d19d9da114bd4ba4afcb892e089421b
+      Id: 4
+      Kind: 2
+      Asset: {fileID: 11400000, guid: 5d19d9da114bd4ba4afcb892e089421b, type: 2}
+    - Guid: 925655868361248c285c9436b59383a7
+      Id: 5
+      Kind: 1
+      Asset: {fileID: 11400000, guid: 925655868361248c285c9436b59383a7, type: 2}
+    - Guid: 96eb83413861e4fa69b8b955cd62b416
+      Id: 6
+      Kind: 1
+      Asset: {fileID: 11400000, guid: 96eb83413861e4fa69b8b955cd62b416, type: 2}
+    - Guid: ac1d4d5cc156f449abbe55c257d1708b
+      Id: 7
+      Kind: 1
+      Asset: {fileID: 11400000, guid: ac1d4d5cc156f449abbe55c257d1708b, type: 2}
+    - Guid: b1c477fbc797c4297866922cfa57868c
+      Id: 8
+      Kind: 1
+      Asset: {fileID: 11400000, guid: b1c477fbc797c4297866922cfa57868c, type: 2}
+    - Guid: b2f5129dab8cc47008d1fcc866f38766
+      Id: 9
+      Kind: 1
+      Asset: {fileID: 11400000, guid: b2f5129dab8cc47008d1fcc866f38766, type: 2}
+    - Guid: db03a5931dacb4732969b0fe2405e097
+      Id: 10
+      Kind: 1
+      Asset: {fileID: 11400000, guid: db03a5931dacb4732969b0fe2405e097, type: 2}
+    - Guid: e8838fed259c7481abd7577a8e10281f
+      Id: 11
+      Kind: 1
+      Asset: {fileID: 11400000, guid: e8838fed259c7481abd7577a8e10281f, type: 2}
+    - Guid: fe0c348ec84f24d1ebfaaae07e22cee4
+      Id: 12
+      Kind: 1
+      Asset: {fileID: 11400000, guid: fe0c348ec84f24d1ebfaaae07e22cee4, type: 2}
     _retiredIds: 

@@ -40,7 +40,10 @@ namespace Game.Character.Runtime
         [Tooltip("KCC capsule / layers / slope config (null = defaults).")] [SerializeField]
         private KccMotorConfig motorConfig;
 
-        [Header("Player")] [Tooltip("Component implementing IInputSource (PlayerInputSource).")] [SerializeField]
+        [Header("Player")] [Tooltip("Moveset of the player (its stable id goes into CharacterSpawn.MovesetId). Null = none, M1 behaviour.")] [SerializeField]
+        private MovesetDefinition playerMoveset;
+
+        [Tooltip("Component implementing IInputSource (PlayerInputSource).")] [SerializeField]
         private MonoBehaviour playerInputSource;
 
         [Tooltip("Scene presenter bound to the player entity.")] [SerializeField]
@@ -87,6 +90,7 @@ namespace Game.Character.Runtime
         private SimRunner _runner;
         private KccCharacterMotor _motor;
         private SimEventPresenter _events;
+        private ActionClipProvider _clips;
         private TickInputs _inputs;
         private IInputSource _input;
 
@@ -169,6 +173,7 @@ namespace Game.Character.Runtime
                 ? SimTablesBaker.Bake(registry, tuning)
                 : SimTablesBaker.Bake(Array.Empty<IdentifiedDefinition>(), tuning);
 
+            _clips = new ActionClipProvider(registry);
             _motor = new KccCharacterMotor(motorConfig);
             _runner = new SimRunner(_motor, tables, historyTicks, seed);
             _events = new SimEventPresenter(historyTicks);
@@ -177,7 +182,8 @@ namespace Game.Character.Runtime
             SyncPhysics();
 
             Transform spawn = playerSpawn != null ? playerSpawn : transform;
-            PlayerEntityId = SpawnCharacter(spawn.position, Quaternion.Euler(0f, spawn.eulerAngles.y, 0f));
+            PlayerEntityId = SpawnCharacter(spawn.position, Quaternion.Euler(0f, spawn.eulerAngles.y, 0f),
+                movesetId: playerMoveset != null ? playerMoveset.StableId : 0);
 
             if (playerPresenter != null) AddPresenter(playerPresenter, PlayerEntityId);
             if (tortureMode) EnableTorture();
@@ -191,7 +197,7 @@ namespace Game.Character.Runtime
         /// (an out-of-tick mutation that is not snapshotted would be lost by the next rollback; the snapshot also raises
         /// <see cref="SimRunner.HistoryFloor"/>, so no rollback can cross the spawn).
         /// </summary>
-        public int SpawnCharacter(Vector3 position, Quaternion rotation, byte team = 0, byte massClass = 0)
+        public int SpawnCharacter(Vector3 position, Quaternion rotation, byte team = 0, byte massClass = 0, int movesetId = 0)
         {
             if (_recorder != null)
             {
@@ -202,7 +208,10 @@ namespace Game.Character.Runtime
             }
 
             int id = WorldStateOps.AddCharacter(ref _runner.World,
-                new CharacterSpawn { Position = position, Rotation = rotation, Team = team, MassClass = massClass });
+                new CharacterSpawn
+                {
+                    Position = position, Rotation = rotation, Team = team, MassClass = massClass, MovesetId = movesetId,
+                });
             if (id == 0) throw new InvalidOperationException("No free character slot.");
             _motor.EnsureMotor(id);
             _runner.SaveSnapshot();
@@ -229,10 +238,14 @@ namespace Game.Character.Runtime
         public void AddPresenter(CharacterPresenter presenter, int entityId)
         {
             presenter.Bind(entityId);
+            presenter.SetClipProvider(_clips);
             _presenters.Add(presenter);
             _events.AddListener(presenter);
             presenter.Present(in _runner.World, 1f, 0f);
         }
+
+        /// <summary>Asset name of a registered definition (actions, movesets) for the debug overlay.</summary>
+        public string DescribeDefinition(int stableId) => _clips?.NameOf(stableId);
 
         /// <summary>Physics.SyncTransforms: call after loading or moving static / sim-prop colliders.</summary>
         public void SyncPhysics() => KccCharacterMotor.SyncPhysics();

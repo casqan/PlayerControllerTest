@@ -32,5 +32,8 @@ namespace Game.Character.DebugTools
         void ReplayLastLog();
         /// <summary>One-line status of the recorder / last replay (may be null).</summary>
         string RecorderStatus { get; }
+
+        /// <summary>Display name of a definition's stable id (action / moveset), or null if unknown.</summary>
+        string DescribeDefinition(int stableId);
     }
 }
