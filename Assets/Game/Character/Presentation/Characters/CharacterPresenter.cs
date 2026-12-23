@@ -52,6 +52,8 @@ namespace Game.Character.Presentation
         private void EnsureGraph()
         {
             if (_graph != null || locomotionClips == null || animator == null) return;
+            // The graph owns the Animator's output; a leftover legacy controller must not compete with it.
+            animator.runtimeAnimatorController = null;
             _graph = new CharacterAnimationGraph(animator, locomotionClips);
         }
 
