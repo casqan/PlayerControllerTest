@@ -64,7 +64,7 @@ namespace Game.Character.Sim
                 {
                     if (AMoveset(in c, tables, out MovesetRow ms))
                     {
-                        ComboMatch m = ComboResolver.Resolve(in c, in ctx, in ms, inAction ? cur : -1);
+                        ComboMatch m = ComboResolver.Resolve(in c, in ctx, in ms, inAction ? cur : -1, ref events);
                         if (m.Found)
                         {
                             StartAction(ref c, in ctx, ref events, m, inAction ? cur : -1);

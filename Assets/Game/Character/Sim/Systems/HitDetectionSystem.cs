@@ -193,6 +193,35 @@ namespace Game.Character.Sim
             return false;
         }
 
+        /// <summary>
+        /// Debug / gizmo helper: the current posed shapes of the character's open Hitbox windows (same sampling and posing
+        /// as the sweep, at the current action tick and motor pose). Returns the number of shapes written.
+        /// </summary>
+        public static int SampleCurrentShapes(in CharacterState a, SimTables tables, Span<WorldHitShape> output)
+        {
+            int n = 0;
+            if (a.Active == 0 || a.Action.ActionId == 0 || !tables.TryGetAction(a.Action.ActionId, out ActionRow row)) return 0;
+            ReadOnlySpan<ActionWindowRow> windows = tables.Windows(in row);
+            int t = a.Action.ElapsedTicksFx >> 16;
+            for (int i = 0; i < windows.Length && n < output.Length; i++)
+            {
+                ref readonly ActionWindowRow w = ref windows[i];
+                if (w.Type != ActionWindowType.Hitbox || w.Param == 0 || t < w.Start || t > w.End) continue;
+                if (!tables.TryGetHitboxSpec(w.Param, out HitboxSpecRow spec)) continue;
+                ReadOnlySpan<HitShapeKey> keys = tables.Shapes(in spec);
+                if (keys.Length == 0) continue;
+                int groupSize = CountGroupSize(keys);
+                int groups = keys.Length / groupSize;
+                for (int s = 0; s < Math.Min(groupSize, MaxShapesPerTick) && n < output.Length; s++)
+                {
+                    SampleKey(keys, groupSize, groups, s, t - w.Start, out HitShapeKey k);
+                    output[n++] = ToWorld(in k, a.Motor.Position, a.Motor.Rotation);
+                }
+            }
+
+            return n;
+        }
+
         private static WorldHitShape ToWorld(in HitShapeKey k, Vector3 pos, Quaternion rot) => new WorldHitShape
         {
             Kind = k.Kind,

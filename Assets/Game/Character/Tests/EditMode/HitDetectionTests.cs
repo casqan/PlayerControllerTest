@@ -397,8 +397,6 @@ namespace Game.Character.Tests
             }
         }
 
-        }
-
         [Test]
         public void Hit_CarriesSpecData_RotatedImpulse_AndScaledHitStop()
         {
