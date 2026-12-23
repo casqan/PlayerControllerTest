@@ -323,6 +323,8 @@ namespace Game.Character.Runtime
             int present = _runner.Tick;
             if (!_runner.RollbackAndReplay(tick)) return false;
             _events.PresentReplay(_runner.Snapshots, tick, present);
+            for (int i = 0; i < _presenters.Count; i++)
+                if (_presenters[i] != null) _presenters[i].NotifyReplayed();
             Replayed?.Invoke(tick, present);
             return true;
         }
