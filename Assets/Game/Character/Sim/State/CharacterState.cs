@@ -128,7 +128,8 @@ namespace Game.Character.Sim
         public sbyte MoveX;
         public sbyte MoveY;
         public ushort CameraYaw;
-        public ushort Reserved;
+        /// <summary>World ticks the button had been held when the intent was created (Hold intents: &gt;= threshold).</summary>
+        public ushort HoldTicks;
         /// <summary>World tick the intent was created.</summary>
         public int CreatedTick;
         /// <summary>Remaining lifetime in scaled action ticks, 16.16 (default 12 ticks).</summary>

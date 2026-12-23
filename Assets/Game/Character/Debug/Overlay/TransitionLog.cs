@@ -46,14 +46,19 @@ namespace Game.Character.DebugTools
                 int idx = (_head - 1 - age + Capacity * 2) % Capacity;
                 ref Entry e = ref _ring[idx];
                 if (e.Record.EntityId != r.EntityId) continue;
+                bool actionLike = r.Subject == SimTransitionSubject.Buffer || r.Subject == SimTransitionSubject.Action;
                 if (e.Record.Subject == r.Subject && e.Record.Outcome == r.Outcome && e.Record.Reason == r.Reason &&
-                    e.Record.To == r.To && r.Tick - e.Record.Tick <= 1)
+                    e.Record.To == r.To && r.Tick - e.Record.Tick <= 1 &&
+                    (!actionLike || (e.Record.TargetActionId == r.TargetActionId && e.Record.Button == r.Button &&
+                                     e.Record.ActionId == r.ActionId && e.Record.A == r.A)))
                 {
                     e.Record = r;
                     e.Repeats++;
                     return;
                 }
-                break; // only the newest entry of this entity may merge
+                // Movement lines: only the newest entry of this entity may merge. Buffer / action lines interleave
+                // (NoMatch, Skipped ... every tick), so they keep scanning.
+                if (!actionLike) break;
             }
 
             _ring[_head] = new Entry { Record = r, FirstTick = r.Tick, Repeats = 1 };
@@ -69,6 +74,8 @@ namespace Game.Character.DebugTools
             string repeat = e.Repeats > 1 ? $" (x{e.Repeats}, since t{e.FirstTick})" : "";
             return $"t{r.Tick,6} e{r.EntityId} {what}{repeat}";
         }
+
+        private static string ButtonName(uint bit) => ((InputButton)bit).ToString();
 
         public static string Describe(in SimTransitionRecord r)
         {
@@ -92,6 +99,28 @@ namespace Game.Character.DebugTools
                         ? $"{r.From} -> {r.To}: no move input"
                         : $"Sprint {outcome}: no move input";
                 case SimTransitionReason.DodgeReleased: return $"{r.From} -> {r.To}: Dodge released";
+                case SimTransitionReason.Buffered:
+                    return $"Buffered: {ButtonName(r.Button)} {(IntentType)r.A}" + (r.B > 0 ? $" (held {r.B})" : "");
+                case SimTransitionReason.Replaced: return $"Replaced buffered intent with {ButtonName(r.Button)} {(IntentType)r.B}";
+                case SimTransitionReason.RejectedLowerTier:
+                    return $"Rejected: {ButtonName(r.Button)} tier {r.A} < buffered tier {r.B}";
+                case SimTransitionReason.DroppedNoBufferWindow:
+                    return $"Dropped: {ButtonName(r.Button)} outside an InputBuffer window of action {r.ActionId} at tick {r.A}";
+                case SimTransitionReason.Expired: return $"Expired: {ButtonName(r.Button)} after {r.A} ticks";
+                case SimTransitionReason.AcceptedTransition:
+                    return $"Accepted: #{r.A} action {r.ActionId} -> action {r.TargetActionId} ({ButtonName(r.Button)} at tick {r.B})";
+                case SimTransitionReason.AcceptedFallback: return $"Fallback: entry #{r.A} -> action {r.TargetActionId}";
+                case SimTransitionReason.AcceptedEntry: return $"Entry: #{r.A} -> action {r.TargetActionId}";
+                case SimTransitionReason.NoCancelWindow:
+                    return $"Rejected: no cancel window for {(CancelCategory)r.A} at tick {r.B}";
+                case SimTransitionReason.NoMatch:
+                    return $"No match for {ButtonName(r.Button)} in action {r.ActionId} ({r.A} transitions tried), stays buffered";
+                case SimTransitionReason.SkippedRequirement:
+                    return $"Skipped: #{r.A} -> action {r.TargetActionId} requires {(ResourceKind)r.B} {r.ValueB:0.#} (has {r.ValueA:0.#})";
+                case SimTransitionReason.SkippedCondition:
+                    return $"Skipped: #{r.A} -> action {r.TargetActionId}: {(SkipCondition)r.B} condition failed";
+                case SimTransitionReason.MoveCancel: return $"Action {r.ActionId} ended: move cancel at tick {r.A}";
+                case SimTransitionReason.Completed: return $"Action {r.ActionId} ended: completed at tick {r.A}";
                 default: return $"{r.Subject} {outcome}: {r.Reason} ({r.A}, {r.B})";
             }
         }
