@@ -4,6 +4,7 @@
     "references": [
         "Game.Character.Sim",
         "Game.Character.Data",
+        "Game.Character.Editor",
         "Game.Character.Presentation",
         "Game.Character.Input",
         "Game.Character.Debug",

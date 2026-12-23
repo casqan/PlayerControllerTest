@@ -198,7 +198,7 @@ namespace Game.Character.Data
             row.WindowCount = windowRows.Count;
             row.WindowStart = windowRows.Count > 0 ? builder.AppendPool(PoolKind.ActionWindows, windowRows) : 0;
 
-            List<ActionMotionSample> samples = BakeMotion();
+            List<ActionMotionSample> samples = BuildMotionSamples();
             if (samples != null)
             {
                 row.MotionKind = motionKind;
@@ -223,7 +223,8 @@ namespace Game.Character.Data
             return f;
         }
 
-        private List<ActionMotionSample> BakeMotion()
+        /// <summary>Per-tick cumulative motion samples (lengthTicks + 1) for bake and tooling; null when motionKind is None.</summary>
+        public List<ActionMotionSample> BuildMotionSamples()
         {
             int n = lengthTicks + 1;
             switch (motionKind)
